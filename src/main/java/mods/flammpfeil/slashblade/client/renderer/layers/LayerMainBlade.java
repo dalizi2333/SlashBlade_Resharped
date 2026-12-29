@@ -16,60 +16,62 @@ import mods.flammpfeil.slashblade.client.renderer.util.MSAutoCloser;
 import mods.flammpfeil.slashblade.init.DefaultResources;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.util.TimeValueHelper;
-import mods.flammpfeil.slashblade.util.VectorHelper;
-import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
 
-public class LayerMainBlade<T extends LivingEntity, M extends EntityModel<T>> extends LayerSlashBlade<T, M> {
-    @Nullable
-    private MmdPmdModelMc cachedBladeholder;
+public class LayerMainBlade<T extends LivingEntity> extends LayerSlashBlade<T> {
+    private static int generation;
+    private int loadedGeneration = -1;
+
+    public static void reload() {
+        generation++;
+    }
+
     @Nullable
     private MmdMotionPlayerGL2 cachedMotionPlayer;
     
     private final float[] boneMatrixBuf = new float[16];
-    private final Matrix3f normalMatrixTmp = new Matrix3f();
-    
-    public LayerMainBlade(RenderLayerParent<T, M> entityRendererIn) {
-        super(entityRendererIn);
+    private final Matrix4f bone = new Matrix4f();
+    private final PoseStack.Pose blade = new PoseStack.Pose();
+    private final PoseStack.Pose sheath = new PoseStack.Pose();
+
+    private boolean place(PoseStack.Pose target, PoseStack.Pose base, MmdMotionPlayerGL2 player,
+                          String name, float scale) {
+        target.set(base);
+        int index = player.getBoneIndexByName(name);
+        if (index >= 0) {
+            player._skinning_mat[index].getValue(boneMatrixBuf);
+            target.scale(-1, 1, 1);
+            target.mulPose(bone.set(boneMatrixBuf));
+            target.scale(-1, 1, 1);
+        }
+        target.scale(scale, scale, scale);
+        return index >= 0;
     }
     
+
     @Nullable
-    private MmdPmdModelMc getBladeholder() {
-        if (this.cachedBladeholder == null) {
-            try {
-                this.cachedBladeholder = new MmdPmdModelMc(
-                    ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID, "model/bladeholder.pmd"));
-            } catch (IOException | MmdException e) {
-                SlashBlade.LOGGER.warn(e);
-            }
-        }
-        return this.cachedBladeholder;
-    }
-    
     private MmdMotionPlayerGL2 getMotionPlayer() {
-        if (this.cachedMotionPlayer == null) {
-            this.cachedMotionPlayer = new MmdMotionPlayerGL2();
-            MmdPmdModelMc pmd = this.getBladeholder();
-            if (pmd != null) {
-                try {
-                    this.cachedMotionPlayer.setPmd(pmd);
-                } catch (MmdException e) {
-                    SlashBlade.LOGGER.warn(e);
-                }
+        if (loadedGeneration != generation) {
+            loadedGeneration = generation;
+            cachedMotionPlayer = null;
+            try {
+                var rig = new MmdMotionPlayerGL2();
+                rig.setPmd(new MmdPmdModelMc(SlashBlade.prefix("model/bladeholder.pmd")));
+                cachedMotionPlayer = rig;
+            } catch (IOException | MmdException e) {
+                SlashBlade.LOGGER.warn("Cannot load blade holder rig", e);
             }
         }
-        return this.cachedMotionPlayer;
+        return cachedMotionPlayer;
     }
-    
+
     @Override
     protected double getMaxSeconds(ComboState combo) {
         MmdVmdMotionMc motion = BladeMotionManager.getInstance().getMotion(combo.getMotionLoc());
@@ -80,31 +82,22 @@ public class LayerMainBlade<T extends LivingEntity, M extends EntityModel<T>> ex
     }
     
     @Override
-    protected void renderMainBlade(PoseStack matrixStack, MultiBufferSource bufferIn, int lightIn,
+    protected void renderMainBlade(PoseStack matrixStack, SubmitNodeCollector bufferIn, int lightIn,
                                    T entity, float partialTicks, ItemStack stack,
-                                   ISlashBladeState s, ComboState combo, double timeMSec) {
+                                   ISlashBladeState s, ComboState combo, double timeMSec, @Nullable BladeGrip grip) {
         MmdMotionPlayerGL2 mmp = this.getMotionPlayer();
         MmdVmdMotionMc motion = BladeMotionManager.getInstance().getMotion(combo.getMotionLoc());
         
         // 无可用动画且播放器尚未持有 VMD 时，保持现状的提前返回语义。
-        if (motion == null && !mmp.hasVmdMotion()) {
-            return;
-        }
-        
-        if (motion != null) {
-            try {
-                mmp.setVmd(motion);
-            } catch (Exception e) {
-                SlashBlade.LOGGER.warn(e);
-            }
-        }
-        
+        if (mmp == null || motion == null) return;
         try {
+            mmp.setVmd(motion);
             mmp.updateMotionBonesAndSkinning((float) timeMSec);
         } catch (MmdException e) {
-            SlashBlade.LOGGER.warn(e);
+            SlashBlade.LOGGER.warn("Cannot pose blade for {}", combo.getMotionLoc(), e);
+            return;
         }
-        
+
         double motionYOffset = 1.5f;
         double motionScale = 1.5 / 12.0;
         double modelScaleBase = 0.0078125F; // 0.5^7
@@ -122,28 +115,18 @@ public class LayerMainBlade<T extends LivingEntity, M extends EntityModel<T>> ex
             // transpoze mmd to mc
             matrixStack.mulPose(Axis.ZP.rotationDegrees(180));
             
-            ResourceLocation textureLocation = s.getTexture().orElse(DefaultResources.resourceDefaultTexture);
+            Identifier textureLocation = s.getTexture().orElse(DefaultResources.resourceDefaultTexture);
             
             WavefrontObject obj = BladeModelManager.getInstance()
                 .getModel(s.getModel().orElse(DefaultResources.resourceDefaultModel));
             
+            float modelScale = (float) (modelScaleBase / motionScale);
+            boolean hasBlade = place(blade, matrixStack.last(), mmp, "hardpointA", modelScale);
+            boolean hasSheath = place(sheath, matrixStack.last(), mmp, "hardpointB", modelScale);
+            if (grip != null && hasBlade && hasSheath) grip.correct(blade.pose(), sheath.pose());
+
             try (MSAutoCloser ignored1 = MSAutoCloser.pushMatrix(matrixStack)) {
-                int idx = mmp.getBoneIndexByName("hardpointA");
-                
-                if (0 <= idx) {
-                    mmp._skinning_mat[idx].getValue(this.boneMatrixBuf);
-                    
-                    Matrix4f mat = VectorHelper.matrix4fFromArray(this.boneMatrixBuf);
-                    
-                    matrixStack.scale(-1, 1, 1);
-                    PoseStack.Pose entry = matrixStack.last();
-                    entry.pose().mul(mat);
-                    entry.normal().mul(this.normalMatrixTmp.set(mat).invert().transpose());
-                    matrixStack.scale(-1, 1, 1);
-                }
-                
-                float modelScale = (float) (modelScaleBase * (1.0f / motionScale));
-                matrixStack.scale(modelScale, modelScale, modelScale);
+                matrixStack.last().set(blade);
                 
                 String part;
                 if (s.isBroken()) {
@@ -160,22 +143,7 @@ public class LayerMainBlade<T extends LivingEntity, M extends EntityModel<T>> ex
             }
             
             try (MSAutoCloser ignored1 = MSAutoCloser.pushMatrix(matrixStack)) {
-                int idx = mmp.getBoneIndexByName("hardpointB");
-                
-                if (0 <= idx) {
-                    mmp._skinning_mat[idx].getValue(this.boneMatrixBuf);
-                    
-                    Matrix4f mat = VectorHelper.matrix4fFromArray(this.boneMatrixBuf);
-                    
-                    matrixStack.scale(-1, 1, 1);
-                    PoseStack.Pose entry = matrixStack.last();
-                    entry.pose().mul(mat);
-                    entry.normal().mul(this.normalMatrixTmp.set(mat).invert().transpose());
-                    matrixStack.scale(-1, 1, 1);
-                }
-                
-                float modelScale = (float) (modelScaleBase * (1.0f / motionScale));
-                matrixStack.scale(modelScale, modelScale, modelScale);
+                matrixStack.last().set(sheath);
                 BladeRenderState.renderOverrided(stack, obj, "sheath", textureLocation, matrixStack, bufferIn,
                     lightIn);
                 BladeRenderState.renderOverridedLuminous(stack, obj, SHEATH_LUMINOUS, textureLocation,
@@ -184,7 +152,7 @@ public class LayerMainBlade<T extends LivingEntity, M extends EntityModel<T>> ex
                 if (s.isCharged(entity)) {
                     float f = (float) entity.tickCount + partialTicks;
                     BladeRenderState.renderChargeEffect(stack, f, obj, "effect",
-                        ResourceLocation.parse("textures/entity/creeper/creeper_armor.png"), matrixStack,
+                        Identifier.parse("textures/entity/creeper/creeper_armor.png"), matrixStack,
                         bufferIn, lightIn);
                 }
             }

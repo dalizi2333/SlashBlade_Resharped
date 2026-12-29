@@ -1,14 +1,12 @@
 package mods.flammpfeil.slashblade.event.client;
 
 import mods.flammpfeil.slashblade.client.renderer.layers.LayerSlashBlade;
-import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.Event;
 import net.neoforged.fml.event.IModBusEvent;
 
-import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * LayerSlashBlade 相关注册表初始化事件（IModBusEvent，由 mod 总线发布）。
@@ -21,14 +19,14 @@ public class LayerSlashBladeInitEvent extends Event implements IModBusEvent {
     /**
      * 将 ComboRoot 绑定至 LayerSlashBlade 工厂。
      * <p>
-     * 工厂入参为实体渲染器（每个渲染器各实例化一份 Layer），渲染时若刀的 ComboRoot
+     * 每个渲染器各实例化一份 Layer，渲染时若刀的 ComboRoot
      * 命中该绑定，主刀渲染将委托给对应 Layer 实例。
      *
      * @param comboRoot 目标 ComboRoot
      * @param factory   层工厂
      */
-    public void register(ResourceLocation comboRoot,
-                         Function<RenderLayerParent<? extends LivingEntity, ? extends EntityModel<? extends LivingEntity>>, LayerSlashBlade<? extends LivingEntity, ? extends EntityModel<? extends LivingEntity>>> factory) {
+    public void register(Identifier comboRoot,
+                         Supplier<LayerSlashBlade<? extends LivingEntity>> factory) {
         LayerSlashBladeRegistry.register(comboRoot, factory);
     }
 }

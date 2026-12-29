@@ -1,5 +1,11 @@
 package mods.flammpfeil.slashblade.entity;
 
+import net.minecraft.world.level.storage.TagValueInput;
+
+import net.minecraft.world.level.storage.TagValueOutput;
+
+import net.minecraft.util.ProblemReporter;
+
 import mods.flammpfeil.slashblade.init.DefaultResources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -10,7 +16,7 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -39,32 +45,34 @@ public class BladeItemEntity extends ItemEntity {
         builder.define(DATA_TEXTURE, DefaultResources.resourceDefaultTexture.toString());
     }
     
-    public ResourceLocation getModel() {
-        return ResourceLocation.parse(this.getEntityData().get(DATA_MODEL));
+    public Identifier getModel() {
+        return Identifier.parse(this.getEntityData().get(DATA_MODEL));
     }
     
-    public void setModel(ResourceLocation model) {
+    public void setModel(Identifier model) {
         this.getEntityData().set(DATA_MODEL, model.toString());
     }
     
-    public ResourceLocation getTexture() {
-        return ResourceLocation.parse(this.getEntityData().get(DATA_TEXTURE));
+    public Identifier getTexture() {
+        return Identifier.parse(this.getEntityData().get(DATA_TEXTURE));
     }
     
-    public void setTexture(ResourceLocation texture) {
+    public void setTexture(Identifier texture) {
         this.getEntityData().set(DATA_TEXTURE, texture.toString());
     }
     
     public void init() {
         this.setInvulnerable(true);
         
-        CompoundTag compoundnbt = this.saveWithoutId(new CompoundTag());
+        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registryAccess());
+        this.saveWithoutId(output);
+        CompoundTag compoundnbt = output.buildResult();
         compoundnbt.remove("Dimension");
         compoundnbt.putShort("Health", (short) 100);
-        if (compoundnbt.getShort("PickupDelay") != (short) 32767) {
+        if (compoundnbt.getShortOr("PickupDelay", (short) 0) != (short) 32767) {
             compoundnbt.putShort("Age", Short.MIN_VALUE);
         }
-        this.load(compoundnbt);
+        this.load(TagValueInput.create(ProblemReporter.DISCARDING, registryAccess(), compoundnbt));
     }
     
     @Override
@@ -109,7 +117,7 @@ public class BladeItemEntity extends ItemEntity {
     }
     
     @Override
-    public boolean causeFallDamage(float distance, float damageMultiplier, DamageSource ds) {
+    public boolean causeFallDamage(double distance, float damageMultiplier, DamageSource ds) {
         super.causeFallDamage(distance, damageMultiplier, ds);
         
         int i = Mth.ceil(distance);

@@ -10,7 +10,7 @@ import mods.flammpfeil.slashblade.item.SwordType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -26,26 +26,26 @@ public record BladeStateData(
     int refine,
     boolean broken,
     boolean sealed,
-    ResourceLocation slashArtsKey,
+    Identifier slashArtsKey,
     boolean defaultBewitched,
     Optional<List<SwordType>> defaultSwordTypes,
     boolean destructable,
-    ResourceLocation comboRoot,
+    Identifier comboRoot,
     CarryType carryType,
     int effectColor,
     boolean effectColorInverse,
     Vec3 adjust,
     Vec3 firstPersonOffset,
-    Optional<ResourceLocation> texture,
-    Optional<ResourceLocation> model,
-    List<ResourceLocation> specialEffects
+    Optional<Identifier> texture,
+    Optional<Identifier> model,
+    List<Identifier> specialEffects
 ) {
     public BladeStateData {
         specialEffects = List.copyOf(specialEffects);
     }
     
-    static final ResourceLocation DEFAULT_SLASH_ARTS = ResourceLocation.fromNamespaceAndPath("slashblade", "judgement_cut");
-    static final ResourceLocation DEFAULT_COMBO_ROOT = ResourceLocation.fromNamespaceAndPath("slashblade", "standby");
+    static final Identifier DEFAULT_SLASH_ARTS = Identifier.fromNamespaceAndPath("slashblade", "judgement_cut");
+    static final Identifier DEFAULT_COMBO_ROOT = Identifier.fromNamespaceAndPath("slashblade", "standby");
     
     public static final BladeStateData DEFAULT = new BladeStateData(
         "", 4.0F, 0, 0, 0,
@@ -83,7 +83,7 @@ public record BladeStateData(
         int refine,
         boolean broken,
         boolean sealed,
-        ResourceLocation slashArtsKey,
+        Identifier slashArtsKey,
         boolean defaultBewitched,
         Optional<List<SwordType>> defaultSwordTypes,
         boolean destructable
@@ -91,15 +91,15 @@ public record BladeStateData(
     }
     
     private record RenderFields(
-        ResourceLocation comboRoot,
+        Identifier comboRoot,
         CarryType carryType,
         int effectColor,
         boolean effectColorInverse,
         Vec3 adjust,
         Vec3 firstPersonOffset,
-        Optional<ResourceLocation> texture,
-        Optional<ResourceLocation> model,
-        List<ResourceLocation> specialEffects
+        Optional<Identifier> texture,
+        Optional<Identifier> model,
+        List<Identifier> specialEffects
     ) {
     }
     
@@ -111,22 +111,22 @@ public record BladeStateData(
         Codec.INT.fieldOf("refine").forGetter(CoreFields::refine),
         Codec.BOOL.fieldOf("broken").forGetter(CoreFields::broken),
         Codec.BOOL.fieldOf("sealed").forGetter(CoreFields::sealed),
-        ResourceLocation.CODEC.fieldOf("slashArtsKey").forGetter(CoreFields::slashArtsKey),
+        Identifier.CODEC.fieldOf("slashArtsKey").forGetter(CoreFields::slashArtsKey),
         Codec.BOOL.fieldOf("defaultBewitched").forGetter(CoreFields::defaultBewitched),
         SwordType.CODEC.listOf().optionalFieldOf("defaultSwordTypes").forGetter(CoreFields::defaultSwordTypes),
         Codec.BOOL.optionalFieldOf("destructable", false).forGetter(CoreFields::destructable)
     ).apply(instance, CoreFields::new));
     
     private static final MapCodec<RenderFields> RENDER_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-        ResourceLocation.CODEC.fieldOf("comboRoot").forGetter(RenderFields::comboRoot),
+        Identifier.CODEC.fieldOf("comboRoot").forGetter(RenderFields::comboRoot),
         CarryType.CODEC.fieldOf("carryType").forGetter(RenderFields::carryType),
         Codec.INT.fieldOf("effectColor").forGetter(RenderFields::effectColor),
         Codec.BOOL.fieldOf("effectColorInverse").forGetter(RenderFields::effectColorInverse),
         VEC3_CODEC.fieldOf("adjust").forGetter(RenderFields::adjust),
         VEC3_CODEC.optionalFieldOf("firstPersonOffset", Vec3.ZERO).forGetter(RenderFields::firstPersonOffset),
-        ResourceLocation.CODEC.optionalFieldOf("texture").forGetter(RenderFields::texture),
-        ResourceLocation.CODEC.optionalFieldOf("model").forGetter(RenderFields::model),
-        ResourceLocation.CODEC.listOf().fieldOf("specialEffects").forGetter(RenderFields::specialEffects)
+        Identifier.CODEC.optionalFieldOf("texture").forGetter(RenderFields::texture),
+        Identifier.CODEC.optionalFieldOf("model").forGetter(RenderFields::model),
+        Identifier.CODEC.listOf().fieldOf("specialEffects").forGetter(RenderFields::specialEffects)
     ).apply(instance, RenderFields::new));
     
     public static final Codec<BladeStateData> CODEC = Codec.mapPair(CORE_CODEC, RENDER_CODEC)
@@ -185,7 +185,7 @@ public record BladeStateData(
     public static final StreamCodec<RegistryFriendlyByteBuf, BladeStateData> STREAM_CODEC =
         ByteBufCodecs.fromCodecWithRegistries(CODEC);
     
-    public BladeStateData withSpecialEffects(@Nullable List<ResourceLocation> effects) {
+    public BladeStateData withSpecialEffects(@Nullable List<Identifier> effects) {
         return new BladeStateData(translationKey, baseAttackModifier, proudSoul, killCount, refine,
             broken, sealed, slashArtsKey, defaultBewitched, defaultSwordTypes, destructable, comboRoot, carryType,
             effectColor, effectColorInverse, adjust, firstPersonOffset, texture, model,

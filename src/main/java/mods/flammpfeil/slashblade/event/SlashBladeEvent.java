@@ -5,7 +5,7 @@ import mods.flammpfeil.slashblade.entity.BladeStandEntity;
 import mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword;
 import mods.flammpfeil.slashblade.slasharts.SlashArts;
 import mods.flammpfeil.slashblade.util.KnockBacks;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -65,9 +65,9 @@ public abstract class SlashBladeEvent extends Event {
     
     public static class NextComboEvent extends SlashBladeEvent {
         private final LivingEntity user;
-        private ResourceLocation nextCombo;
+        private Identifier nextCombo;
         
-        public NextComboEvent(ItemStack blade, ISlashBladeState state, LivingEntity user, ResourceLocation combo) {
+        public NextComboEvent(ItemStack blade, ISlashBladeState state, LivingEntity user, Identifier combo) {
             super(blade, state);
             this.user = user;
             this.setNextCombo(combo);
@@ -77,21 +77,21 @@ public abstract class SlashBladeEvent extends Event {
             return user;
         }
         
-        public ResourceLocation getNextCombo() {
+        public Identifier getNextCombo() {
             return nextCombo;
         }
         
-        public void setNextCombo(ResourceLocation nextCombo) {
+        public void setNextCombo(Identifier nextCombo) {
             this.nextCombo = nextCombo;
         }
         
     }
     
     public static class NextOfTimeOutComboEvent extends SlashBladeEvent {
-        private ResourceLocation nextCombo;
+        private Identifier nextCombo;
         private final LivingEntity user;
         
-        public NextOfTimeOutComboEvent(ItemStack blade, ISlashBladeState state, LivingEntity user, ResourceLocation combo) {
+        public NextOfTimeOutComboEvent(ItemStack blade, ISlashBladeState state, LivingEntity user, Identifier combo) {
             super(blade, state);
             this.user = user;
             this.setNextCombo(combo);
@@ -101,11 +101,11 @@ public abstract class SlashBladeEvent extends Event {
             return user;
         }
         
-        public ResourceLocation getNextCombo() {
+        public Identifier getNextCombo() {
             return nextCombo;
         }
         
-        public void setNextCombo(ResourceLocation nextCombo) {
+        public void setNextCombo(Identifier nextCombo) {
             this.nextCombo = nextCombo;
         }
         
@@ -338,11 +338,11 @@ public abstract class SlashBladeEvent extends Event {
         private final int elapsed;
         private final ISlashBladeState state;
         @Nullable
-        private ResourceLocation comboState;
+        private Identifier comboState;
         @Nullable
         private final SlashArts.ArtsType type;
         
-        public PerformSlashArtEvent(LivingEntity entityLiving, int elapsed, ISlashBladeState state, @Nullable ResourceLocation comboState, @Nullable SlashArts.ArtsType type) {
+        public PerformSlashArtEvent(LivingEntity entityLiving, int elapsed, ISlashBladeState state, @Nullable Identifier comboState, @Nullable SlashArts.ArtsType type) {
             this.entityLiving = entityLiving;
             this.elapsed = elapsed;
             this.state = state;
@@ -363,11 +363,11 @@ public abstract class SlashBladeEvent extends Event {
         }
         
         @Nullable
-        public ResourceLocation getComboState() {
+        public Identifier getComboState() {
             return comboState;
         }
         
-        public void setComboState(@Nullable ResourceLocation comboState) {
+        public void setComboState(@Nullable Identifier comboState) {
             this.comboState = comboState;
         }
         

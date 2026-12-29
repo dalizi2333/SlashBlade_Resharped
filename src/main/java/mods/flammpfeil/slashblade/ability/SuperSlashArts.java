@@ -9,7 +9,7 @@ import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.slasharts.SlashArts;
 import mods.flammpfeil.slashblade.util.InputCommand;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -130,12 +130,12 @@ public class SuperSlashArts {
             mainHandItem.hurtAndBreak(mainHandItem.getMaxDamage() / 2, entity,
                     EquipmentSlot.MAINHAND);
 
-            Map.Entry<Integer, ResourceLocation> currentloc = state.resolvCurrentComboStateTicks(entity);
+            Map.Entry<Integer, Identifier> currentloc = state.resolvCurrentComboStateTicks(entity);
 
-            ComboState currentCS = ComboStateRegistry.REGISTRY.get(currentloc.getValue());
+            ComboState currentCS = ComboStateRegistry.REGISTRY.getValue(currentloc.getValue());
 
-            ResourceLocation csloc = state.getSlashArts().doArts(SlashArts.ArtsType.Super, entity);
-            ComboState cs = ComboStateRegistry.REGISTRY.get(csloc);
+            Identifier csloc = state.getSlashArts().doArts(SlashArts.ArtsType.Super, entity);
+            ComboState cs = ComboStateRegistry.REGISTRY.getValue(csloc);
             if (!ComboStateRegistry.NONE.getId().equals(csloc) && !currentloc.getValue().equals(csloc)) {
 
                 if (currentCS != null && cs != null && currentCS.getPriority() > cs.getPriority()) {

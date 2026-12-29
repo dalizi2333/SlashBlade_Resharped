@@ -1,5 +1,9 @@
 package mods.flammpfeil.slashblade.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+
+import net.minecraft.world.level.storage.ValueInput;
+
 import com.google.common.collect.Lists;
 import com.mojang.math.Axis;
 import mods.flammpfeil.slashblade.SlashBlade;
@@ -8,16 +12,13 @@ import mods.flammpfeil.slashblade.event.handler.FallHandler;
 import mods.flammpfeil.slashblade.util.AttackManager;
 import mods.flammpfeil.slashblade.util.EnumSetConverter;
 import mods.flammpfeil.slashblade.util.KnockBacks;
-import mods.flammpfeil.slashblade.util.NBTHelper;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -37,16 +38,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector4f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 public class EntitySlashEffect extends Projectile implements IShootable {
     private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData
@@ -68,11 +65,11 @@ public class EntitySlashEffect extends Projectile implements IShootable {
     private static final EntityDataAccessor<String> RENDER_CONSUMER_ID = SynchedEntityData.defineId(
         EntitySlashEffect.class, EntityDataSerializers.STRING);
     
-    public static final ResourceLocation SLASH_BASE_SIZE_ATTRIBUTE_ID = SlashBlade.prefix("slash_base_size");
+    public static final Identifier SLASH_BASE_SIZE_ATTRIBUTE_ID = SlashBlade.prefix("slash_base_size");
     
-    public static final ResourceLocation DEFAULT_MODEL_LOCATION = SlashBlade.prefix("model/util/slash.obj");
-    public static final ResourceLocation DEFAULT_TEXTURE_LOCATION = SlashBlade.prefix("model/util/slash.png");
-    public static final ResourceLocation DEFAULT_RENDER_CONSUMER_ID = SlashBlade.prefix("default");
+    public static final Identifier DEFAULT_MODEL_LOCATION = SlashBlade.prefix("model/util/slash.obj");
+    public static final Identifier DEFAULT_TEXTURE_LOCATION = SlashBlade.prefix("model/util/slash.png");
+    public static final Identifier DEFAULT_RENDER_CONSUMER_ID = SlashBlade.prefix("default");
     
     private int lifetime = 10;
     private KnockBacks action = KnockBacks.cancel;
@@ -137,43 +134,52 @@ public class EntitySlashEffect extends Projectile implements IShootable {
     }
     
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
+    protected void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         
-        NBTHelper.getNBTCoupler(compound).put("RotationOffset", this.getRotationOffset())
-            .put("RotationRoll", this.getRotationRoll()).put("BaseSize", this.getBaseSize())
-            .put("Color", this.getColor()).put("Rank", this.getRank()).put("damage", this.damage)
-            .put("crit", this.getIsCritical()).put("clip", this.isNoClip()).put("Lifetime", this.getLifetime())
-            .put("Knockback", this.getKnockBack().ordinal());
+        compound.putInt("Color", this.getColor());
+        compound.putDouble("damage", this.damage);
+        compound.putBoolean("crit", this.getIsCritical());
+        compound.putBoolean("clip", this.isNoClip());
+        compound.putFloat("Rank", this.getRank());
+        compound.putInt("Lifetime", this.getLifetime());
+        compound.putFloat("RotationOffset", this.getRotationOffset());
+        compound.putFloat("RotationRoll", this.getRotationRoll());
+        compound.putFloat("BaseSize", this.getBaseSize());
+        compound.putInt("Knockback", this.getKnockBack().ordinal());
         compound.putString("ModelLocation", this.getModelLocation().toString());
         compound.putString("TextureLocation", this.getTextureLocation().toString());
         compound.putString("RenderConsumerId", this.getRenderConsumerId().toString());
     }
     
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
+    protected void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
         
-        NBTHelper.getNBTCoupler(compound).get("RotationOffset", this::setRotationOffset)
-            .get("RotationRoll", this::setRotationRoll).get("BaseSize", this::setBaseSize)
-            .get("Color", this::setColor).get("Rank", this::setRank)
-            .get("damage", ((Double v) -> this.damage = v), this.damage).get("crit", this::setIsCritical)
-            .get("clip", this::setNoClip).get("Lifetime", this::setLifetime)
-            .get("Knockback", this::setKnockBackOrdinal);
-        if (compound.contains("ModelLocation", 8)) {
-            ResourceLocation loc = ResourceLocation.tryParse(compound.getString("ModelLocation"));
+        this.setColor(compound.getIntOr("Color", this.getColor()));
+        this.damage = compound.getDoubleOr("damage", this.damage);
+        this.setIsCritical(compound.getBooleanOr("crit", this.getIsCritical()));
+        this.setNoClip(compound.getBooleanOr("clip", this.isNoClip()));
+        this.setRank(compound.getFloatOr("Rank", this.getRank()));
+        this.setLifetime(compound.getIntOr("Lifetime", this.getLifetime()));
+        this.setRotationOffset(compound.getFloatOr("RotationOffset", this.getRotationOffset()));
+        this.setRotationRoll(compound.getFloatOr("RotationRoll", this.getRotationRoll()));
+        this.setBaseSize(compound.getFloatOr("BaseSize", this.getBaseSize()));
+        this.setKnockBackOrdinal(compound.getIntOr("Knockback", this.getKnockBack().ordinal()));
+        if (compound.getString("ModelLocation").isPresent()) {
+            Identifier loc = Identifier.tryParse(compound.getStringOr("ModelLocation", ""));
             if (loc != null) {
                 this.setModelLocation(loc);
             }
         }
-        if (compound.contains("TextureLocation", 8)) {
-            ResourceLocation loc = ResourceLocation.tryParse(compound.getString("TextureLocation"));
+        if (compound.getString("TextureLocation").isPresent()) {
+            Identifier loc = Identifier.tryParse(compound.getStringOr("TextureLocation", ""));
             if (loc != null) {
                 this.setTextureLocation(loc);
             }
         }
-        if (compound.contains("RenderConsumerId", 8)) {
-            ResourceLocation loc = ResourceLocation.tryParse(compound.getString("RenderConsumerId"));
+        if (compound.getString("RenderConsumerId").isPresent()) {
+            Identifier loc = Identifier.tryParse(compound.getStringOr("RenderConsumerId", ""));
             if (loc != null) {
                 this.setRenderConsumerId(loc);
             }
@@ -197,7 +203,6 @@ public class EntitySlashEffect extends Projectile implements IShootable {
     }
     
     @Override
-    @OnlyIn(Dist.CLIENT)
     public boolean shouldRenderAtSqrDistance(double distance) {
         double d0 = this.getBoundingBox().getSize() * 10.0D;
         if (Double.isNaN(d0)) {
@@ -209,15 +214,7 @@ public class EntitySlashEffect extends Projectile implements IShootable {
     }
     
     @Override
-    @OnlyIn(Dist.CLIENT)
-    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
-        this.setPos(x, y, z);
-        this.setRot(yaw, pitch);
-    }
-    
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public void lerpMotion(double x, double y, double z) {
+    public void lerpMotion(net.minecraft.world.phys.Vec3 motion) {
         this.setDeltaMovement(0, 0, 0);
     }
     
@@ -481,36 +478,36 @@ public class EntitySlashEffect extends Projectile implements IShootable {
         this.getEntityData().set(BASESIZE, value);
     }
     
-    public ResourceLocation getModelLocation() {
-        ResourceLocation loc = ResourceLocation.tryParse(this.getEntityData().get(MODEL_LOCATION));
+    public Identifier getModelLocation() {
+        Identifier loc = Identifier.tryParse(this.getEntityData().get(MODEL_LOCATION));
         return loc != null ? loc : DEFAULT_MODEL_LOCATION;
     }
     
-    public void setModelLocation(@Nullable ResourceLocation value) {
+    public void setModelLocation(@Nullable Identifier value) {
         this.getEntityData().set(
             MODEL_LOCATION,
             (value != null ? value : DEFAULT_MODEL_LOCATION).toString()
         );
     }
     
-    public ResourceLocation getTextureLocation() {
-        ResourceLocation loc = ResourceLocation.tryParse(this.getEntityData().get(TEXTURE_LOCATION));
+    public Identifier getTextureLocation() {
+        Identifier loc = Identifier.tryParse(this.getEntityData().get(TEXTURE_LOCATION));
         return loc != null ? loc : DEFAULT_TEXTURE_LOCATION;
     }
     
-    public void setTextureLocation(@Nullable ResourceLocation value) {
+    public void setTextureLocation(@Nullable Identifier value) {
         this.getEntityData().set(
             TEXTURE_LOCATION,
             (value != null ? value : DEFAULT_TEXTURE_LOCATION).toString()
         );
     }
     
-    public ResourceLocation getRenderConsumerId() {
-        ResourceLocation loc = ResourceLocation.tryParse(this.getEntityData().get(RENDER_CONSUMER_ID));
+    public Identifier getRenderConsumerId() {
+        Identifier loc = Identifier.tryParse(this.getEntityData().get(RENDER_CONSUMER_ID));
         return loc != null ? loc : DEFAULT_RENDER_CONSUMER_ID;
     }
     
-    public void setRenderConsumerId(@Nullable ResourceLocation value) {
+    public void setRenderConsumerId(@Nullable Identifier value) {
         this.getEntityData().set(
             RENDER_CONSUMER_ID,
             (value != null ? value : DEFAULT_RENDER_CONSUMER_ID).toString()
@@ -538,14 +535,8 @@ public class EntitySlashEffect extends Projectile implements IShootable {
     }
     
     public List<MobEffectInstance> getPotionEffects() {
-        List<MobEffectInstance> effects = new ArrayList<>();
-        CompoundTag data = this.getPersistentData();
-        if (data.contains("CustomPotionEffects", 9)) {
-            ListTag list = data.getList("CustomPotionEffects", 10);
-            effects = IntStream.range(0, list.size())
-                .mapToObj(i -> MobEffectInstance.load(list.getCompound(i)))
-                .collect(Collectors.toList());
-        }
+        var effects = new ArrayList<>(getPersistentData().read("CustomPotionEffects", MobEffectInstance.CODEC.listOf())
+                .orElseGet(List::of));
         
         if (effects.isEmpty()) {
             effects.add(new MobEffectInstance(MobEffects.POISON, 1, 1));

@@ -3,9 +3,9 @@ package mods.flammpfeil.slashblade.item;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.init.DefaultResources;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
@@ -15,12 +15,12 @@ import java.util.List;
 import java.util.Optional;
 
 public class ItemSlashBladeDetune extends ItemSlashBlade {
-    private ResourceLocation model;
-    private ResourceLocation texture;
+    private Identifier model;
+    private Identifier texture;
     private final float baseAttack;
     private boolean isDestructable;
     
-    public ItemSlashBladeDetune(Tier tier, int attackDamageIn, float attackSpeedIn, Properties builder) {
+    public ItemSlashBladeDetune(ToolMaterial tier, int attackDamageIn, float attackSpeedIn, Properties builder) {
         super(tier, attackDamageIn, attackSpeedIn, builder);
         this.baseAttack = attackDamageIn;
         this.isDestructable = false;
@@ -28,16 +28,16 @@ public class ItemSlashBladeDetune extends ItemSlashBlade {
         this.texture = DefaultResources.resourceDefaultTexture;
     }
     
-    public ResourceLocation getModel() {
+    public Identifier getModel() {
         return model;
     }
     
-    public ItemSlashBladeDetune setModel(ResourceLocation model) {
+    public ItemSlashBladeDetune setModel(Identifier model) {
         this.model = model;
         return this;
     }
     
-    public ResourceLocation getTexture() {
+    public Identifier getTexture() {
         return texture;
     }
     
@@ -45,7 +45,7 @@ public class ItemSlashBladeDetune extends ItemSlashBlade {
         return baseAttack;
     }
     
-    public ItemSlashBladeDetune setTexture(ResourceLocation texture) {
+    public ItemSlashBladeDetune setTexture(Identifier texture) {
         this.texture = texture;
         return this;
     }

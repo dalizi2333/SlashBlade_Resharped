@@ -12,10 +12,10 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.util.Unit;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -208,12 +208,12 @@ public class BladeStateAccess {
         }
         
         @Override
-        public ResourceLocation getSlashArtsKey() {
+        public Identifier getSlashArtsKey() {
             return data().slashArtsKey();
         }
         
         @Override
-        public void setSlashArtsKey(@Nullable ResourceLocation key) {
+        public void setSlashArtsKey(@Nullable Identifier key) {
             update(d -> new BladeStateData(d.translationKey(), d.baseAttackModifier(),
                 d.proudSoul(), d.killCount(), d.refine(), d.broken(), d.sealed(),
                 key != null ? key : BladeStateData.DEFAULT_SLASH_ARTS, d.defaultBewitched(), d.defaultSwordTypes(), d.destructable(), d.comboRoot(),
@@ -315,12 +315,12 @@ public class BladeStateAccess {
         }
         
         @Override
-        public Optional<ResourceLocation> getTexture() {
+        public Optional<Identifier> getTexture() {
             return data().texture();
         }
         
         @Override
-        public void setTexture(@Nullable ResourceLocation texture) {
+        public void setTexture(@Nullable Identifier texture) {
             update(d -> new BladeStateData(d.translationKey(), d.baseAttackModifier(),
                 d.proudSoul(), d.killCount(), d.refine(), d.broken(), d.sealed(),
                 d.slashArtsKey(), d.defaultBewitched(), d.defaultSwordTypes(), d.destructable(), d.comboRoot(),
@@ -329,12 +329,12 @@ public class BladeStateAccess {
         }
         
         @Override
-        public Optional<ResourceLocation> getModel() {
+        public Optional<Identifier> getModel() {
             return data().model();
         }
         
         @Override
-        public void setModel(@Nullable ResourceLocation model) {
+        public void setModel(@Nullable Identifier model) {
             update(d -> new BladeStateData(d.translationKey(), d.baseAttackModifier(),
                 d.proudSoul(), d.killCount(), d.refine(), d.broken(), d.sealed(),
                 d.slashArtsKey(), d.defaultBewitched(), d.defaultSwordTypes(), d.destructable(), d.comboRoot(),
@@ -343,8 +343,8 @@ public class BladeStateAccess {
         }
         
         @Override
-        public ResourceLocation getComboRoot() {
-            ResourceLocation root = data().comboRoot();
+        public Identifier getComboRoot() {
+            Identifier root = data().comboRoot();
             if (!ComboStateRegistry.REGISTRY.containsKey(root)) {
                 return ComboStateRegistry.STANDBY.getId();
             }
@@ -352,8 +352,8 @@ public class BladeStateAccess {
         }
         
         @Override
-        public void setComboRoot(ResourceLocation resourceLocation) {
-            ResourceLocation resolved = ComboStateRegistry.REGISTRY.containsKey(resourceLocation)
+        public void setComboRoot(Identifier resourceLocation) {
+            Identifier resolved = ComboStateRegistry.REGISTRY.containsKey(resourceLocation)
                 ? resourceLocation : ComboStateRegistry.STANDBY.getId();
             update(d -> new BladeStateData(d.translationKey(), d.baseAttackModifier(),
                 d.proudSoul(), d.killCount(), d.refine(), d.broken(), d.sealed(),
@@ -363,15 +363,15 @@ public class BladeStateAccess {
         }
         
         @Override
-        public Collection<ResourceLocation> getSpecialEffects() {
+        public Collection<Identifier> getSpecialEffects() {
             return data().specialEffects();
         }
         
         @Override
         public void setSpecialEffects(@Nullable ListTag list) {
-            List<ResourceLocation> result;
+            List<Identifier> result;
             if (list != null) {
-                result = list.stream().map(tag -> ResourceLocation.tryParse(tag.getAsString())).filter(se -> se != null && SpecialEffectsRegistry.REGISTRY.containsKey(se)).collect(Collectors.toList());
+                result = list.stream().map(tag -> tag.asString().map(Identifier::tryParse).orElse(null)).filter(se -> se != null && SpecialEffectsRegistry.REGISTRY.containsKey(se)).collect(Collectors.toList());
             } else {
                 result = new ArrayList<>();
             }
@@ -379,7 +379,7 @@ public class BladeStateAccess {
         }
         
         @Override
-        public boolean addSpecialEffect(ResourceLocation se) {
+        public boolean addSpecialEffect(Identifier se) {
             if (!SpecialEffectsRegistry.REGISTRY.containsKey(se)) {
                 return false;
             }
@@ -387,26 +387,26 @@ public class BladeStateAccess {
             if (current.specialEffects().contains(se)) {
                 return false;
             }
-            List<ResourceLocation> updated = new ArrayList<>(current.specialEffects());
+            List<Identifier> updated = new ArrayList<>(current.specialEffects());
             updated.add(se);
             update(d -> d.withSpecialEffects(updated));
             return true;
         }
         
         @Override
-        public boolean removeSpecialEffect(ResourceLocation se) {
+        public boolean removeSpecialEffect(Identifier se) {
             BladeStateData current = data();
             if (!current.specialEffects().contains(se)) {
                 return false;
             }
-            List<ResourceLocation> updated = new ArrayList<>(current.specialEffects());
+            List<Identifier> updated = new ArrayList<>(current.specialEffects());
             updated.remove(se);
             update(d -> d.withSpecialEffects(updated));
             return true;
         }
         
         @Override
-        public boolean hasSpecialEffect(ResourceLocation se) {
+        public boolean hasSpecialEffect(Identifier se) {
             if (!SpecialEffectsRegistry.REGISTRY.containsKey(se)) {
                 removeSpecialEffect(se);
                 return false;
@@ -522,13 +522,13 @@ public class BladeStateAccess {
         }
         
         @Override
-        public ResourceLocation getComboSeq() {
+        public Identifier getComboSeq() {
             return runtime().comboSeq();
         }
         
         @Override
-        public void setComboSeq(@Nullable ResourceLocation comboSeq) {
-            ResourceLocation resolved = comboSeq != null ? comboSeq : ComboStateRegistry.NONE.getId();
+        public void setComboSeq(@Nullable Identifier comboSeq) {
+            Identifier resolved = comboSeq != null ? comboSeq : ComboStateRegistry.NONE.getId();
             updateRuntime(r -> new BladeRuntimeStateData(resolved, r.lastActionTime(), -1L, r.targetEntityId(), r.onClick(), r.fallDecreaseRate(), r.attackAmplifier()));
         }
         
@@ -624,47 +624,47 @@ public class BladeStateAccess {
             setNonEmpty();
             
             BladeStateData d = data();
-            String translationKey = tag.contains("translationKey") ? tag.getString("translationKey") : d.translationKey();
-            float baseAttack = tag.contains("baseAttackModifier") ? tag.getFloat("baseAttackModifier") : d.baseAttackModifier();
-            int proudSoul = tag.contains("proudSoul") ? tag.getInt("proudSoul") : d.proudSoul();
-            int killCount = tag.contains("killCount") ? tag.getInt("killCount") : d.killCount();
-            int refine = tag.contains("RepairCounter") ? tag.getInt("RepairCounter") : d.refine();
-            boolean broken = tag.contains("isBroken") ? tag.getBoolean("isBroken") : d.broken();
-            boolean sealed = tag.contains("isSealed") ? tag.getBoolean("isSealed") : d.sealed();
-            ResourceLocation slashArts = tag.contains("SpecialAttackType")
-                ? ResourceLocation.tryParse(tag.getString("SpecialAttackType")) : d.slashArtsKey();
-            boolean defaultBewitched = tag.contains("isDefaultBewitched") ? tag.getBoolean("isDefaultBewitched") : d.defaultBewitched();
-            boolean destructable = tag.contains("destructable") ? tag.getBoolean("destructable") : d.destructable();
+            String translationKey = tag.contains("translationKey") ? tag.getStringOr("translationKey", "") : d.translationKey();
+            float baseAttack = tag.contains("baseAttackModifier") ? tag.getFloatOr("baseAttackModifier", 0.0F) : d.baseAttackModifier();
+            int proudSoul = tag.contains("proudSoul") ? tag.getIntOr("proudSoul", 0) : d.proudSoul();
+            int killCount = tag.contains("killCount") ? tag.getIntOr("killCount", 0) : d.killCount();
+            int refine = tag.contains("RepairCounter") ? tag.getIntOr("RepairCounter", 0) : d.refine();
+            boolean broken = tag.contains("isBroken") ? tag.getBooleanOr("isBroken", false) : d.broken();
+            boolean sealed = tag.contains("isSealed") ? tag.getBooleanOr("isSealed", false) : d.sealed();
+            Identifier slashArts = tag.contains("SpecialAttackType")
+                ? Identifier.tryParse(tag.getStringOr("SpecialAttackType", "")) : d.slashArtsKey();
+            boolean defaultBewitched = tag.contains("isDefaultBewitched") ? tag.getBooleanOr("isDefaultBewitched", false) : d.defaultBewitched();
+            boolean destructable = tag.contains("destructable") ? tag.getBooleanOr("destructable", false) : d.destructable();
             CarryType carryType = d.carryType();
             if (tag.contains("StandbyRenderType")) {
-                int ordinal = tag.getByte("StandbyRenderType");
+                int ordinal = tag.getByteOr("StandbyRenderType", (byte) 0);
                 CarryType[] values = CarryType.values();
                 if (ordinal >= 0 && ordinal < values.length) {
                     carryType = values[ordinal];
                 }
             }
-            int color = tag.contains("SummonedSwordColor") ? tag.getInt("SummonedSwordColor") : d.effectColor();
-            boolean colorInverse = tag.contains("SummonedSwordColorInverse") ? tag.getBoolean("SummonedSwordColorInverse") : d.effectColorInverse();
+            int color = tag.contains("SummonedSwordColor") ? tag.getIntOr("SummonedSwordColor", 0) : d.effectColor();
+            boolean colorInverse = tag.contains("SummonedSwordColorInverse") ? tag.getBooleanOr("SummonedSwordColorInverse", false) : d.effectColorInverse();
             Vec3 adjust = tag.contains("adjustXYZ") ? NBTHelper.getVector3d(tag, "adjustXYZ") : d.adjust();
             Vec3 firstPersonOffset = tag.contains("firstPersonOffsetXYZ")
                 ? NBTHelper.getVector3d(tag, "firstPersonOffsetXYZ") : d.firstPersonOffset();
             
-            Optional<ResourceLocation> texture = tag.contains("TextureName")
-                ? Optional.ofNullable(ResourceLocation.tryParse(tag.getString("TextureName"))) : d.texture();
-            Optional<ResourceLocation> model = tag.contains("ModelName")
-                ? Optional.ofNullable(ResourceLocation.tryParse(tag.getString("ModelName"))) : d.model();
+            Optional<Identifier> texture = tag.contains("TextureName")
+                ? Optional.ofNullable(Identifier.tryParse(tag.getStringOr("TextureName", ""))) : d.texture();
+            Optional<Identifier> model = tag.contains("ModelName")
+                ? Optional.ofNullable(Identifier.tryParse(tag.getStringOr("ModelName", ""))) : d.model();
             
-            ResourceLocation comboRoot = tag.contains("ComboRoot")
-                ? ResourceLocation.tryParse(tag.getString("ComboRoot")) : d.comboRoot();
+            Identifier comboRoot = tag.contains("ComboRoot")
+                ? Identifier.tryParse(tag.getStringOr("ComboRoot", "")) : d.comboRoot();
             if (comboRoot == null) {
                 comboRoot = BladeStateData.DEFAULT_COMBO_ROOT;
             }
             
-            List<ResourceLocation> effects;
+            List<Identifier> effects;
             if (tag.contains("SpecialEffects")) {
-                ListTag list = tag.getList("SpecialEffects", 8);
+                ListTag list = tag.getListOrEmpty("SpecialEffects");
                 effects = IntStream.range(0, list.size())
-                    .mapToObj(i -> ResourceLocation.tryParse(list.getString(i)))
+                    .mapToObj(i -> Identifier.tryParse(list.getStringOr(i, "")))
                     .filter(Objects::nonNull)
                     .collect(Collectors.toList());
             } else {
@@ -674,12 +674,12 @@ public class BladeStateAccess {
             List<SwordType> defaultSwordTypes;
             if (tag.contains("DefaultSwordTypes")) {
                 List<SwordType> newSwordTypes = new ArrayList<>();
-                ListTag list = tag.getList("DefaultSwordTypes", 8);
+                ListTag list = tag.getListOrEmpty("DefaultSwordTypes");
                 for (int i = 0; i < list.size(); i++) {
                     try {
-                        newSwordTypes.add(SwordType.valueOf(list.getString(i).toUpperCase()));
+                        newSwordTypes.add(SwordType.valueOf(list.getStringOr(i, "").toUpperCase()));
                     } catch (IllegalArgumentException e) {
-                        SlashBlade.LOGGER.warn("Unknown SwordType: {}", list.getString(i));
+                        SlashBlade.LOGGER.warn("Unknown SwordType: {}", list.getStringOr(i, ""));
                     }
                 }
                 defaultSwordTypes = newSwordTypes;
@@ -697,16 +697,16 @@ public class BladeStateAccess {
             int damage = stack.getDamageValue();
             boolean indestructible = false;
             if (tag.contains("maxDamage")) {
-                maxDamage = tag.getInt("maxDamage");
+                maxDamage = tag.getIntOr("maxDamage", 0);
                 indestructible = maxDamage <= 0;
             }
             if (tag.contains("Damage")) {
-                damage = tag.getInt("Damage");
+                damage = tag.getIntOr("Damage", 0);
                 indestructible = indestructible || damage < 0;
             }
             if (indestructible) {
                 // 负数耐久/负数最大耐久表示不毁（无耐久）；原版组件不接受负值，改用 UNBREAKABLE 表达
-                stack.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+                stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
             } else {
                 if (tag.contains("maxDamage")) {
                     stack.set(DataComponents.MAX_DAMAGE, maxDamage);
@@ -717,18 +717,18 @@ public class BladeStateAccess {
                 stack.setDamageValue(damage);
             }
             
-            ResourceLocation comboSeq = ComboStateRegistry.NONE.getId();
+            Identifier comboSeq = ComboStateRegistry.NONE.getId();
             if (tag.contains("currentCombo")) {
-                ResourceLocation parsed = ResourceLocation.tryParse(tag.getString("currentCombo"));
+                Identifier parsed = Identifier.tryParse(tag.getStringOr("currentCombo", ""));
                 if (parsed != null) {
                     comboSeq = parsed;
                 }
             }
-            long lastActionTime = tag.contains("lastActionTime") ? tag.getLong("lastActionTime") : 0L;
-            int targetEntityId = tag.contains("TargetEntity") ? tag.getInt("TargetEntity") : -1;
-            boolean onClick = tag.contains("_onClick") && tag.getBoolean("_onClick");
-            float fallDecreaseRate = tag.contains("fallDecreaseRate") ? tag.getFloat("fallDecreaseRate") : 0.0F;
-            float attackAmplifier = tag.contains("AttackAmplifier") ? tag.getFloat("AttackAmplifier") : 0.0F;
+            long lastActionTime = tag.contains("lastActionTime") ? tag.getLongOr("lastActionTime", 0L) : 0L;
+            int targetEntityId = tag.contains("TargetEntity") ? tag.getIntOr("TargetEntity", 0) : -1;
+            boolean onClick = tag.contains("_onClick") && tag.getBooleanOr("_onClick", false);
+            float fallDecreaseRate = tag.contains("fallDecreaseRate") ? tag.getFloatOr("fallDecreaseRate", 0.0F) : 0.0F;
+            float attackAmplifier = tag.contains("AttackAmplifier") ? tag.getFloatOr("AttackAmplifier", 0.0F) : 0.0F;
             
             long lastProcessedComboTick = -1L;
             BladeRuntimeStateData rt = new BladeRuntimeStateData(comboSeq, lastActionTime, lastProcessedComboTick, targetEntityId, onClick, fallDecreaseRate, attackAmplifier);

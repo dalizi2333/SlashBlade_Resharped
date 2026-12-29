@@ -1,5 +1,7 @@
 package mods.flammpfeil.slashblade.event.handler;
 
+import mods.flammpfeil.slashblade.item.ItemProudSoul;
+
 import mods.flammpfeil.slashblade.SlashBlade;
 import mods.flammpfeil.slashblade.SlashBladeConfig;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
@@ -8,14 +10,14 @@ import mods.flammpfeil.slashblade.event.RefineProgressEvent;
 import mods.flammpfeil.slashblade.event.RefineSettlementEvent;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import mods.flammpfeil.slashblade.util.AdvancementHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
-import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
+import net.neoforged.neoforge.event.entity.player.AnvilCraftEvent;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -55,12 +57,12 @@ public class RefineHandler {
             return;
         }
         
-        boolean isRepairable = base.getItem().isValidRepairItem(base, material);
+        boolean isRepairable = base.getItem() instanceof ItemSlashBlade blade && blade.isValidRepairItem(base, material);
         if (!isRepairable) {
             return;
         }
         
-        int level = material.getEnchantmentValue();
+        int level = materialLevel(material);
         
         if (level < 0) {
             return;
@@ -131,13 +133,17 @@ public class RefineHandler {
         }
         
         event.setMaterialCost(materialCost);
-        event.setCost(costResult);
+        event.setXpCost(costResult);
         event.setOutput(result);
     }
 
     /**
      * 锻造结算后的剩余损伤：修复量为 {@code materialCost * max(1, level / 2)}，且不会把损伤扣成负数。
      */
+    private static int materialLevel(ItemStack material) {
+        return material.getItem() instanceof ItemProudSoul soul ? soul.refineLimit(material) : 10;
+    }
+
     static int damageAfterRefinement(int currentDamage, int materialCost, int level) {
         return Math.max(0, currentDamage - materialCost * Math.max(1, level / 2));
     }
@@ -147,10 +153,10 @@ public class RefineHandler {
             * Math.min(5000, level * 10);
     }
     
-    private static final ResourceLocation REFINE = ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID, "tips/refine");
+    private static final Identifier REFINE = Identifier.fromNamespaceAndPath(SlashBlade.MODID, "tips/refine");
     
     @SubscribeEvent
-    public void onAnvilRepairEvent(AnvilRepairEvent event) {
+    public void onAnvilRepairEvent(AnvilCraftEvent.Post event) {
         
         if (!(event.getEntity() instanceof ServerPlayer)) {
             return;
@@ -170,7 +176,7 @@ public class RefineHandler {
             return;
         }
         
-        boolean isRepairable = base.getItem().isValidRepairItem(base, material);
+        boolean isRepairable = base.getItem() instanceof ItemSlashBlade blade && blade.isValidRepairItem(base, material);
         
         if (!isRepairable) {
             return;
@@ -191,7 +197,7 @@ public class RefineHandler {
         if (oriEvent == null) {
             return;
         }
-        int refineLimit = Math.max(10, oriEvent.getRight().getEnchantmentValue());
+        int refineLimit = Math.max(10, materialLevel(oriEvent.getRight()));
         if (event.getRefineResult() < refineLimit) {
             event.setRefineResult(event.getRefineResult() + 1);
         }

@@ -6,7 +6,6 @@ import mods.flammpfeil.slashblade.capability.inputstate.CapabilityInputState;
 import mods.flammpfeil.slashblade.capability.mobeffect.CapabilityMobEffect;
 import mods.flammpfeil.slashblade.capability.slashblade.SlashBladeDataComponents;
 import mods.flammpfeil.slashblade.client.renderer.model.BladeModelManager;
-import mods.flammpfeil.slashblade.compat.jei.JEICompat;
 import mods.flammpfeil.slashblade.event.BladeMotionEventBroadcaster;
 import mods.flammpfeil.slashblade.event.handler.*;
 import mods.flammpfeil.slashblade.network.NetworkManager;
@@ -18,29 +17,36 @@ import mods.flammpfeil.slashblade.registry.slashblade.SlashBladeDefinition;
 import mods.flammpfeil.slashblade.util.TargetSelector;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.fml.loading.LoadingModList;
 import net.neoforged.neoforge.common.NeoForge;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-@Mod(SlashBlade.MODID)
+@Mod(SlashBlade.AIC_ID)
 public class SlashBlade {
     public static final String MODID = "slashblade";
+    public static final String AIC_ID = "slashblade_aic";
     
     @SuppressWarnings("NotNullFieldNotInitialized")
     public static IEventBus MOD_EVENT_BUS;
     
-    public static ResourceLocation prefix(String path) {
-        return ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID, path);
+    public static void notifySound(net.minecraft.world.entity.Entity player, net.minecraft.sounds.SoundEvent sound,
+                                   net.minecraft.sounds.SoundSource channel, float volume, float pitch) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
+                    net.minecraft.core.Holder.direct(sound), channel, player.getX(), player.getY(), player.getZ(),
+                    volume, pitch, player.getRandom().nextLong()));
+        }
+    }
+
+    public static Identifier prefix(String path) {
+        return Identifier.fromNamespaceAndPath(SlashBlade.MODID, path);
     }
     
     // Directly reference a log4j logger.
@@ -69,9 +75,6 @@ public class SlashBlade {
         SlashBladeDataComponents.COMPONENTS.register(modEventBus);
         SlashBladeCriteriaTriggerRegistry.CRITERION_TRIGGERS.register(modEventBus);
         
-        if (FMLEnvironment.dist == Dist.CLIENT && LoadingModList.get().getModFileById("jei") != null) {
-            modEventBus.addListener(JEICompat::registerClientReloadListener);
-        }
     }
     
     private void setup(final FMLCommonSetupEvent event) {
@@ -86,7 +89,6 @@ public class SlashBlade {
         AnvilRarityHandler.getInstance().register();
         KillCounter.getInstance().register();
         RankPointHandler.getInstance().register();
-        AllowFlightOverrwrite.getInstance().register();
         BladeMotionEventBroadcaster.getInstance().register();
         RootMotionApplier.getInstance().register();
         
@@ -106,7 +108,7 @@ public class SlashBlade {
         if (level.isClientSide()) {
             return BladeModelManager.getClientSlashBladeRegistry();
         }
-        return level.registryAccess().registryOrThrow(SlashBladeDefinition.REGISTRY_KEY);
+        return level.registryAccess().lookupOrThrow(SlashBladeDefinition.REGISTRY_KEY);
     }
     
     public static HolderLookup.RegistryLookup<SlashBladeDefinition> getSlashBladeDefinitionRegistry(HolderLookup.Provider access) {

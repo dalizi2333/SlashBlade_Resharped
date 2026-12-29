@@ -42,7 +42,7 @@ import static mods.flammpfeil.slashblade.SlashBladeConfig.SLASHBLADE_DAMAGE_MULT
 public class AttackManager {
     public static boolean isPowered(LivingEntity entity) {
         ItemStack blade = entity.getMainHandItem();
-        boolean result = entity.hasEffect(MobEffects.DAMAGE_BOOST) || entity.hasEffect(MobEffects.HUNGER);
+        boolean result = entity.hasEffect(MobEffects.STRENGTH) || entity.hasEffect(MobEffects.HUNGER);
         Optional<ISlashBladeState> bladeState = BladeStateAccess.of(blade);
         if (bladeState.isPresent()) {
             ISlashBladeState state = bladeState.orElseThrow();

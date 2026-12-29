@@ -1,5 +1,11 @@
 package mods.flammpfeil.slashblade.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+
+import net.minecraft.world.level.storage.ValueInput;
+
+import mods.flammpfeil.slashblade.SlashBlade;
+
 import mods.flammpfeil.slashblade.ability.StunManager;
 import mods.flammpfeil.slashblade.capability.concentrationrank.CapabilityConcentrationRank;
 import mods.flammpfeil.slashblade.capability.concentrationrank.IConcentrationRank;
@@ -8,8 +14,6 @@ import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.util.AttackManager;
 import mods.flammpfeil.slashblade.util.EnumSetConverter;
 import mods.flammpfeil.slashblade.util.KnockBacks;
-import mods.flammpfeil.slashblade.util.NBTHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -33,8 +37,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.entity.PartEntity;
 
 import javax.annotation.Nullable;
@@ -100,26 +102,31 @@ public class EntityDrive extends EntityAbstractSummonedSword {
     }
     
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         
-        NBTHelper.getNBTCoupler(compound).put("RotationOffset", this.getRotationOffset())
-            .put("RotationRoll", this.getRotationRoll()).put("BaseSize", this.getBaseSize())
-            .put("Speed", this.getSpeed()).put("Color", this.getColor()).put("Rank", this.getRank())
-            .put("damage", this.damage).put("crit", this.getIsCritical()).put("clip", this.isNoClip())
-            .put("Lifetime", this.getLifetime()).put("Knockback", this.getKnockBack().ordinal());
+        compound.putFloat("RotationOffset", getRotationOffset());
+        compound.putFloat("RotationRoll", getRotationRoll());
+        compound.putFloat("BaseSize", getBaseSize());
+        compound.putFloat("Speed", getSpeed());
+        compound.putFloat("Rank", getRank());
+        compound.putFloat("Lifetime", getLifetime());
+        compound.putDouble("DriveDamage", this.damage);
+        compound.putInt("Knockback", getKnockBack().ordinal());
     }
     
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
         
-        NBTHelper.getNBTCoupler(compound).get("RotationOffset", this::setRotationOffset)
-            .get("RotationRoll", this::setRotationRoll).get("BaseSize", this::setBaseSize)
-            .get("Speed", this::setSpeed).get("Color", this::setColor).get("Rank", this::setRank)
-            .get("damage", ((Double v) -> this.damage = v), this.damage).get("crit", this::setIsCritical)
-            .get("clip", this::setNoClip).get("Lifetime", this::setLifetime)
-            .get("Knockback", this::setKnockBackOrdinal);
+        setRotationOffset(compound.getFloatOr("RotationOffset", getRotationOffset()));
+        setRotationRoll(compound.getFloatOr("RotationRoll", getRotationRoll()));
+        setBaseSize(compound.getFloatOr("BaseSize", getBaseSize()));
+        setSpeed(compound.getFloatOr("Speed", getSpeed()));
+        setRank(compound.getFloatOr("Rank", getRank()));
+        setLifetime(compound.getFloatOr("Lifetime", getLifetime()));
+        this.damage = compound.getDoubleOr("DriveDamage", compound.getDoubleOr("damage", this.damage));
+        setKnockBackOrdinal(compound.getIntOr("Knockback", getKnockBack().ordinal()));
     }
     
     @Override
@@ -128,7 +135,6 @@ public class EntityDrive extends EntityAbstractSummonedSword {
     }
     
     @Override
-    @OnlyIn(Dist.CLIENT)
     public boolean shouldRenderAtSqrDistance(double distance) {
         double d0 = this.getBoundingBox().getSize() * 10.0D;
         if (Double.isNaN(d0)) {
@@ -304,7 +310,8 @@ public class EntityDrive extends EntityAbstractSummonedSword {
             }
         }
         
-        if (targetEntity.hurt(damagesource, damageValue)) {
+        if (targetEntity.level() instanceof net.minecraft.server.level.ServerLevel damageLevel
+                && targetEntity.hurtServer(damageLevel, damagesource, damageValue)) {
             Entity hits = targetEntity;
             if (targetEntity instanceof PartEntity) {
                 hits = ((PartEntity<?>) targetEntity).getParent();
@@ -321,7 +328,7 @@ public class EntityDrive extends EntityAbstractSummonedSword {
                 
                 if (!targetLivingEntity.equals(shooter) && targetLivingEntity instanceof Player
                     && shooter instanceof ServerPlayer) {
-                    ((ServerPlayer) shooter).playNotifySound(this.getHitEntityPlayerSound(), SoundSource.PLAYERS, 0.18F,
+                    SlashBlade.notifySound(shooter, this.getHitEntityPlayerSound(), SoundSource.PLAYERS, 0.18F,
                         0.45F);
                 }
             }

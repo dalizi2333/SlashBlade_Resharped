@@ -81,7 +81,8 @@ public class AttackHelper {
                 (float) attacker.getAttributeValue(Attributes.ATTACK_DAMAGE)) - attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
         }
         
-        boolean damageSuccess = target.hurt(damageSource, (float) baseDamage);
+        boolean damageSuccess = target.level() instanceof ServerLevel server
+                && target.hurtServer(server, damageSource, (float) baseDamage);
         
         if (damageSuccess) {
             applyKnockback(attacker, target, knockback);
@@ -252,10 +253,7 @@ public class AttackHelper {
         // 减少耐久
         if (!attacker.level().isClientSide() && !itemStack.isEmpty() && entity instanceof LivingEntity living) {
             ItemStack copy = itemStack.copy();
-            Item item = itemStack.getItem();
-            if (item.hurtEnemy(itemStack, living, attacker) && attacker instanceof Player player) {
-                player.awardStat(Stats.ITEM_USED.get(item));
-            }
+            itemStack.hurtEnemy(living, attacker);
             if (itemStack.isEmpty()) {
                 if (attacker instanceof Player player) {
                     EventHooks.onPlayerDestroyItem(player, copy, InteractionHand.MAIN_HAND);

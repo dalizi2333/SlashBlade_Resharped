@@ -1,13 +1,11 @@
 {
-    "type": "slashblade:proudsoul",
-	"category": "misc",
-    "ingredients": [
-        {
-            "item": "slashblade:proudsoul"
-        }
-    ],
-    "result": {
-        "id": "slashblade:proudsoul_tiny",
-        "count": 4
-    }
+  "type": "slashblade:proudsoul",
+  "category": "misc",
+  "ingredients": [
+    "slashblade:proudsoul"
+  ],
+  "result": {
+    "id": "slashblade:proudsoul_tiny",
+    "count": 4
+  }
 }

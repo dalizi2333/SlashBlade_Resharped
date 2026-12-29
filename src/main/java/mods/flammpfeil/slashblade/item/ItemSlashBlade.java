@@ -1,5 +1,9 @@
 package mods.flammpfeil.slashblade.item;
 
+import net.minecraft.world.item.component.Weapon;
+
+import net.minecraft.world.item.component.TooltipDisplay;
+
 import com.google.common.collect.ImmutableRangeMap;
 import com.google.common.collect.Range;
 import com.google.common.collect.RangeMap;
@@ -22,7 +26,6 @@ import mods.flammpfeil.slashblade.registry.specialeffects.SpecialEffect;
 import mods.flammpfeil.slashblade.util.InputCommand;
 import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.CriteriaTriggers;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -34,14 +37,13 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -55,22 +57,19 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.NeoForge;
 
 import javax.annotation.Nullable;
 import java.util.*;
 import java.util.function.Consumer;
 
-public class ItemSlashBlade extends SwordItem {
-    protected static final ResourceLocation PLAYER_REACH_AMPLIFIER = ResourceLocation.fromNamespaceAndPath(
+public class ItemSlashBlade extends Item {
+    protected static final Identifier PLAYER_REACH_AMPLIFIER = Identifier.fromNamespaceAndPath(
         SlashBlade.MODID, "mainhand_reach");
     
     public static final Set<ResourceKey<Enchantment>> EX_ENCHANTMENTS = Set.of(
@@ -80,12 +79,13 @@ public class ItemSlashBlade extends SwordItem {
         Enchantments.FIRE_PROTECTION,
         Enchantments.THORNS);
     
-    protected final Tier tier;
+    protected final ToolMaterial tier;
     protected final int attackDamageIn;
     protected final float attackSpeedIn;
     
-    public ItemSlashBlade(Tier tier, int attackDamageIn, float attackSpeedIn, Properties builder) {
-        super(tier, builder);
+    public ItemSlashBlade(ToolMaterial tier, int attackDamageIn, float attackSpeedIn, Properties builder) {
+        // HitEvent handles wear and broken-blade effects. The vanilla post-hit step must not charge twice.
+        super(builder.sword(tier, attackDamageIn, attackSpeedIn).component(DataComponents.WEAPON, new Weapon(0)));
         this.tier = tier;
         this.attackDamageIn = attackDamageIn;
         this.attackSpeedIn = attackSpeedIn;
@@ -117,7 +117,6 @@ public class ItemSlashBlade extends SwordItem {
             && (primaryItems.isEmpty() || stack.is(primaryItems.get()));
     }
     
-    @Override
     public String getCreatorModId(ItemStack itemStack) {
         return this.getBladeId(itemStack).getNamespace();
     }
@@ -141,7 +140,7 @@ public class ItemSlashBlade extends SwordItem {
         if (state == null) {
             builder.add(Attributes.ATTACK_DAMAGE,
                 new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID,
-                    this.attackDamageIn + this.tier.getAttackDamageBonus(),
+                    this.attackDamageIn + this.tier.attackDamageBonus(),
                     AttributeModifier.Operation.ADD_VALUE),
                 EquipmentSlotGroup.MAINHAND);
             builder.add(Attributes.ATTACK_SPEED,
@@ -207,10 +206,10 @@ public class ItemSlashBlade extends SwordItem {
     }
     
     @Override
-    public InteractionResultHolder<ItemStack> use(Level worldIn, Player playerIn, InteractionHand handIn) {
+    public InteractionResult use(Level worldIn, Player playerIn, InteractionHand handIn) {
         ItemStack itemstack = playerIn.getItemInHand(handIn);
         if (handIn == InteractionHand.OFF_HAND && !(playerIn.getMainHandItem().getItem() instanceof ItemSlashBlade)) {
-            return InteractionResultHolder.pass(itemstack);
+            return InteractionResult.PASS;
         }
         boolean result = BladeStateAccess.of(itemstack).map((state) -> {
             IInputState inputState = playerIn.getData(CapabilityInputState.INPUT_STATE.get());
@@ -219,7 +218,7 @@ public class ItemSlashBlade extends SwordItem {
             }
             inputState.getCommands().add(InputCommand.R_CLICK);
             try {
-                ResourceLocation combo = state.progressCombo(playerIn);
+                Identifier combo = state.progressCombo(playerIn);
                 if (!Objects.equals(combo, ComboStateRegistry.NONE.getId())) {
                     playerIn.swing(handIn);
                 }
@@ -231,7 +230,7 @@ public class ItemSlashBlade extends SwordItem {
         }).orElse(false);
         
         playerIn.startUsingItem(handIn);
-        return new InteractionResultHolder<>(result ? InteractionResult.SUCCESS : InteractionResult.FAIL, itemstack);
+        return result ? InteractionResult.SUCCESS : InteractionResult.FAIL;
     }
     
     @Override
@@ -331,7 +330,7 @@ public class ItemSlashBlade extends SwordItem {
                     .listElements()
                     .filter(stack::supportsEnchantment)
                     .filter(enchantment -> !SlashBladeConfig.NON_DROPPABLE_ENCHANTMENT.get()
-                        .contains(enchantment.key().location().toString()))
+                        .contains(enchantment.key().identifier().toString()))
                     .toList();
                 if (enchantments.isEmpty()) {
                     return;
@@ -365,11 +364,11 @@ public class ItemSlashBlade extends SwordItem {
                 static final String isReleased = "isReleased";
                 
                 @Override
-                public boolean causeFallDamage(float distance, float damageMultiplier, DamageSource ds) {
+                public boolean causeFallDamage(double distance, float damageMultiplier, DamageSource ds) {
                     
                     CompoundTag tag = this.getPersistentData();
                     
-                    if (!tag.getBoolean(isReleased)) {
+                    if (!tag.getBooleanOr(isReleased, false)) {
                         this.getPersistentData().putBoolean(isReleased, true);
                         
                         if (this.level() instanceof ServerLevel) {
@@ -406,11 +405,11 @@ public class ItemSlashBlade extends SwordItem {
     }
     
     @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+    public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         
         BladeStateAccess.of(stack).ifPresent((state) -> {
-            ResourceLocation loc = state.resolvCurrentComboState(attacker);
-            ComboState cs = Objects.requireNonNullElse(ComboStateRegistry.REGISTRY.get(loc), ComboStateRegistry.NONE.get());
+            Identifier loc = state.resolvCurrentComboState(attacker);
+            ComboState cs = Objects.requireNonNullElse(ComboStateRegistry.REGISTRY.getValue(loc), ComboStateRegistry.NONE.get());
             
             if (NeoForge.EVENT_BUS.post(new SlashBladeEvent.HitEvent(stack, state, target, attacker)).isCanceled()) {
                 return;
@@ -426,8 +425,6 @@ public class ItemSlashBlade extends SwordItem {
             }
             
         });
-        
-        return true;
     }
     
     @Override
@@ -450,7 +447,7 @@ public class ItemSlashBlade extends SwordItem {
     }
     
     @Override
-    public void releaseUsing(ItemStack stack, Level worldIn, LivingEntity entityLiving, int timeLeft) {
+    public boolean releaseUsing(ItemStack stack, Level worldIn, LivingEntity entityLiving, int timeLeft) {
         int elapsed = this.getUseDuration(stack, entityLiving) - timeLeft;
         
         if (!worldIn.isClientSide()) {
@@ -462,7 +459,7 @@ public class ItemSlashBlade extends SwordItem {
                     return;
                 }
                 
-                ResourceLocation sa = state.doChargeAction(entityLiving, elapsed);
+                Identifier sa = state.doChargeAction(entityLiving, elapsed);
                 boolean isCreative = false;
                 // sa.tickAction(entityLiving);
                 if (!Objects.equals(sa, ComboStateRegistry.NONE.getId())) {
@@ -487,6 +484,7 @@ public class ItemSlashBlade extends SwordItem {
                 }
             });
         }
+        return true;
     }
     
     @Override
@@ -494,7 +492,7 @@ public class ItemSlashBlade extends SwordItem {
         
         BladeStateAccess.of(stack).ifPresent((state) -> {
             
-            Objects.requireNonNullElse(ComboStateRegistry.REGISTRY.get(state.getComboSeq()), ComboStateRegistry.NONE.get())
+            Objects.requireNonNullElse(ComboStateRegistry.REGISTRY.getValue(state.getComboSeq()), ComboStateRegistry.NONE.get())
                 .holdAction(player);
             int ticks = player.getTicksUsingItem();
             
@@ -520,8 +518,10 @@ public class ItemSlashBlade extends SwordItem {
     }
     
     @Override
-    public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int itemSlot, boolean isSelected) {
-        super.inventoryTick(stack, worldIn, entityIn, itemSlot, isSelected);
+    public void inventoryTick(ItemStack stack, ServerLevel worldIn, Entity entityIn, @Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, worldIn, entityIn, slot);
+        boolean isSelected = slot == EquipmentSlot.MAINHAND;
+        int itemSlot = entityIn instanceof Player player ? player.getInventory().getNonEquipmentItems().indexOf(stack) : -1;
         
         BladeStateAccess.of(stack).ifPresent((state) -> {
             if (NeoForge.EVENT_BUS
@@ -563,8 +563,8 @@ public class ItemSlashBlade extends SwordItem {
                 /*
                  * if(0.5f > state.getDamage()) state.setDamage(0.99f);
                  */
-                ResourceLocation loc = state.resolvCurrentComboState(living);
-                ComboState cs = Objects.requireNonNullElse(ComboStateRegistry.REGISTRY.get(loc), ComboStateRegistry.NONE.get());
+                Identifier loc = state.resolvCurrentComboState(living);
+                ComboState cs = Objects.requireNonNullElse(ComboStateRegistry.REGISTRY.getValue(loc), ComboStateRegistry.NONE.get());
                 
                 if (isInMainhand(stack, isSelected, living)) {
                     cs.tickAction(living);
@@ -585,38 +585,41 @@ public class ItemSlashBlade extends SwordItem {
     }
     
     @Override
+    public Component getName(ItemStack stack) {
+        return Component.translatable(getDescriptionId(stack));
+    }
+
     public String getDescriptionId(ItemStack stack) {
         return BladeStateAccess.of(stack).filter((s) -> !s.getTranslationKey().isBlank())
-            .map(ISlashBladeState::getTranslationKey).orElseGet(() -> super.getDescriptionId(stack));
+            .map(ISlashBladeState::getTranslationKey).orElseGet(() -> super.getDescriptionId());
     }
     
-    public ResourceLocation getBladeId(ItemStack stack) {
+    public Identifier getBladeId(ItemStack stack) {
         return BladeStateAccess.of(stack).filter((s) -> !s.getTranslationKey().isBlank())
             .map((state) -> parseBladeID(state.getTranslationKey())).orElseGet(() -> BuiltInRegistries.ITEM.getKey(this));
     }
     
     @Nullable
-    public static ResourceLocation parseBladeID(@Nullable String key) {
+    public static Identifier parseBladeID(@Nullable String key) {
         if (key == null || key.length() < 5) {
             return null;
         }
-        return ResourceLocation.tryParse(key.substring(5).replaceFirst("\\.", ":"));
+        return Identifier.tryParse(key.substring(5).replaceFirst("\\.", ":"));
     }
     
     public boolean isDestructable(ItemStack stack) {
         return BladeStateAccess.of(stack).map(ISlashBladeState::isDestructable).orElse(false);
     }
     
-    @Override
     public boolean isValidRepairItem(ItemStack toRepair, ItemStack repair) {
         
-        if (Ingredient.of(ItemTags.STONE_TOOL_MATERIALS).test(repair)) {
+        if (repair.is(ItemTags.STONE_TOOL_MATERIALS)) {
             return true;
         }
         
         /*
          * Tag<Item> tags = ItemTags.getCollection().get(new
-         * ResourceLocation("slashblade","proudsouls"));
+         * Identifier("slashblade","proudsouls"));
          *
          * if(tags != null){ boolean result = Ingredient.fromTag(tags).test(repair); }
          */
@@ -625,7 +628,7 @@ public class ItemSlashBlade extends SwordItem {
         if (repair.is(SlashBladeItemTags.PROUD_SOULS)) {
             return true;
         }
-        return super.isValidRepairItem(toRepair, repair);
+        return toRepair.isValidRepairItem(repair);
     }
     
     RangeMap<Comparable<?>, Object> refineColor = ImmutableRangeMap.builder()
@@ -634,9 +637,9 @@ public class ItemSlashBlade extends SwordItem {
         .put(Range.closedOpen(150, 200), ChatFormatting.BLUE).put(Range.atLeast(200), ChatFormatting.LIGHT_PURPLE)
         .build();
     
-    @OnlyIn(Dist.CLIENT)
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> out, TooltipFlag flagIn) {
+        List<Component> tooltip = new java.util.ArrayList<>();
         Level worldIn = context.level();
         BladeStateAccess.of(stack).ifPresent(s -> {
             this.appendSwordType(stack, worldIn, tooltip, flagIn); // √
@@ -647,10 +650,10 @@ public class ItemSlashBlade extends SwordItem {
             this.appendSpecialEffects(tooltip, s); // √
         });
         
-        super.appendHoverText(stack, context, tooltip, flagIn);
+        tooltip.forEach(out);
+        super.appendHoverText(stack, context, display, out, flagIn);
     }
     
-    @OnlyIn(Dist.CLIENT)
     public void appendSlashArt(ItemStack stack, List<Component> tooltip, ISlashBladeState s) {
         EnumSet<SwordType> swordType = SwordType.from(stack);
         if (swordType.contains(SwordType.BEWITCHED) && !swordType.contains(SwordType.SEALED)) {
@@ -659,7 +662,6 @@ public class ItemSlashBlade extends SwordItem {
         }
     }
     
-    @OnlyIn(Dist.CLIENT)
     public void appendRefineCount(List<Component> tooltip, ItemStack stack) {
         BladeStateAccess.of(stack).ifPresent(s -> {
             int refine = s.getRefine();
@@ -670,7 +672,6 @@ public class ItemSlashBlade extends SwordItem {
         });
     }
     
-    @OnlyIn(Dist.CLIENT)
     public void appendProudSoulCount(List<Component> tooltip, ItemStack stack) {
         BladeStateAccess.of(stack).ifPresent(s -> {
             int proudsoul = s.getProudSoulCount();
@@ -685,7 +686,6 @@ public class ItemSlashBlade extends SwordItem {
         });
     }
     
-    @OnlyIn(Dist.CLIENT)
     public void appendKillCount(List<Component> tooltip, ItemStack stack) {
         BladeStateAccess.of(stack).ifPresent(s -> {
             int killCount = s.getKillCount();
@@ -700,14 +700,12 @@ public class ItemSlashBlade extends SwordItem {
         });
     }
     
-    @OnlyIn(Dist.CLIENT)
     public void appendSpecialEffects(List<Component> tooltip, ISlashBladeState s) {
         if (s.getSpecialEffects().isEmpty()) {
             return;
         }
         
-        Minecraft mcinstance = Minecraft.getInstance();
-        Player player = mcinstance.player;
+        Player player = SlashBladeItems.tooltipViewer.get();
         
         s.getSpecialEffects().forEach(se -> {
             
@@ -723,7 +721,6 @@ public class ItemSlashBlade extends SwordItem {
         });
     }
     
-    @OnlyIn(Dist.CLIENT)
     public void appendSwordType(ItemStack stack, @Nullable Level worldIn, List<Component> tooltip, TooltipFlag flagIn) {
         EnumSet<SwordType> swordType = SwordType.from(stack);
         boolean goldenFlag = swordType.containsAll(List.of(SwordType.SOULEATER, SwordType.FIERCEREDGE));

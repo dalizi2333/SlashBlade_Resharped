@@ -11,7 +11,6 @@ import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.HangingEntityItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
@@ -41,19 +40,19 @@ public class BladeStandItem extends HangingEntityItem {
             Level world = context.getLevel();
             HangingEntity hangingentity = BladeStandEntity.createInstanceFromPos(world, blockpos1, direction, this);
             
-            CustomData entityData = itemstack.getOrDefault(DataComponents.ENTITY_DATA, CustomData.EMPTY);
-            if (!entityData.isEmpty()) {
+            var entityData = itemstack.get(DataComponents.ENTITY_DATA);
+            if (entityData != null) {
                 EntityType.updateCustomEntityTag(world, playerentity, hangingentity, entityData);
             }
             
             if (hangingentity.survives()) {
-                if (!world.isClientSide) {
+                if (!world.isClientSide()) {
                     hangingentity.playPlacementSound();
                     world.addFreshEntity(hangingentity);
                 }
                 
                 itemstack.shrink(1);
-                return InteractionResult.sidedSuccess(world.isClientSide);
+                return InteractionResult.SUCCESS;
             } else {
                 return InteractionResult.CONSUME;
             }

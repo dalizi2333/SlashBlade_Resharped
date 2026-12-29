@@ -4,12 +4,12 @@ import com.mojang.serialization.Codec;
 import mods.flammpfeil.slashblade.SlashBlade;
 import mods.flammpfeil.slashblade.registry.ComboStateRegistry;
 import mods.flammpfeil.slashblade.registry.SlashArtsRegistry;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -23,7 +23,7 @@ public class SlashArts {
         .createRegistryKey(SlashBlade.prefix("slash_arts"));
     
     @Nullable
-    public static ResourceLocation getRegistryKey(SlashArts state) {
+    public static Identifier getRegistryKey(SlashArts state) {
         return SlashArtsRegistry.REGISTRY.getKey(state);
     }
     
@@ -47,11 +47,11 @@ public class SlashArts {
             instance -> instance.name().toLowerCase());
     }
     
-    private final Function<LivingEntity, ResourceLocation> comboState;
-    private Function<LivingEntity, ResourceLocation> comboStateJust;
-    private Function<LivingEntity, ResourceLocation> comboStateSuper;
+    private final Function<LivingEntity, Identifier> comboState;
+    private Function<LivingEntity, Identifier> comboStateJust;
+    private Function<LivingEntity, Identifier> comboStateSuper;
     
-    public ResourceLocation doArts(ArtsType type, LivingEntity user) {
+    public Identifier doArts(ArtsType type, LivingEntity user) {
         return switch (type) {
             case Jackpot -> getComboStateJust(user);
             case Success -> getComboState(user);
@@ -62,30 +62,30 @@ public class SlashArts {
     
     private int costSoul = 20;
     
-    public SlashArts(Function<LivingEntity, ResourceLocation> state) {
+    public SlashArts(Function<LivingEntity, Identifier> state) {
         this.comboState = state;
         this.comboStateJust = state;
         this.setComboStateSuper((entity) -> ComboStateRegistry.JUDGEMENT_CUT_END.getId());
     }
     
-    public ResourceLocation getComboState(LivingEntity user) {
+    public Identifier getComboState(LivingEntity user) {
         return this.comboState.apply(user);
     }
     
-    public ResourceLocation getComboStateJust(LivingEntity user) {
+    public Identifier getComboStateJust(LivingEntity user) {
         return this.comboStateJust.apply(user);
     }
     
-    public SlashArts setComboStateJust(Function<LivingEntity, ResourceLocation> state) {
+    public SlashArts setComboStateJust(Function<LivingEntity, Identifier> state) {
         this.comboStateJust = state;
         return this;
     }
     
-    public Function<LivingEntity, ResourceLocation> getComboStateSuper() {
+    public Function<LivingEntity, Identifier> getComboStateSuper() {
         return comboStateSuper;
     }
     
-    public SlashArts setComboStateSuper(Function<LivingEntity, ResourceLocation> comboStateSuper) {
+    public SlashArts setComboStateSuper(Function<LivingEntity, Identifier> comboStateSuper) {
         this.comboStateSuper = comboStateSuper;
         return this;
     }
@@ -105,7 +105,7 @@ public class SlashArts {
     
     @Override
     public String toString() {
-        ResourceLocation slashArts = SlashArtsRegistry.REGISTRY.getKey(this);
+        Identifier slashArts = SlashArtsRegistry.REGISTRY.getKey(this);
         if (slashArts == null) {
             throw new NullPointerException("SlashArts " + super.toString() + " hasn't registered!");
         }

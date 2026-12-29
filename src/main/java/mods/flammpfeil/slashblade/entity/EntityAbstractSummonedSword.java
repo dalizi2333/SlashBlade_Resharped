@@ -1,24 +1,24 @@
 package mods.flammpfeil.slashblade.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+
+import net.minecraft.world.level.storage.ValueInput;
+
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import mods.flammpfeil.slashblade.SlashBlade;
 import mods.flammpfeil.slashblade.ability.StunManager;
 import mods.flammpfeil.slashblade.event.SlashBladeEvent;
 import mods.flammpfeil.slashblade.util.AttackManager;
 import mods.flammpfeil.slashblade.util.EnumSetConverter;
-import mods.flammpfeil.slashblade.util.NBTHelper;
 import mods.flammpfeil.slashblade.util.TargetSelector;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,8 +41,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.entity.PartEntity;
 
@@ -122,29 +120,35 @@ public class EntityAbstractSummonedSword extends Projectile implements IShootabl
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
 
-        NBTHelper.getNBTCoupler(compound).put("Color", this.getColor()).put("life", (short) this.ticksInGround)
-            .put("inBlockState", (this.inBlockState != null ? NbtUtils.writeBlockState(this.inBlockState) : null))
-            .put("inGround", this.inGround).put("damage", this.damage).put("crit", this.getIsCritical())
-            .put("clip", this.isNoClip()).put("PierceLevel", this.getPierce()).put("model", this.getModelName())
-            .put("Delay", this.getDelay());
+        compound.putInt("Color", this.getColor());
+        compound.putDouble("damage", this.damage);
+        compound.putBoolean("crit", this.getIsCritical());
+        compound.putBoolean("clip", this.isNoClip());
+        compound.putInt("life", this.ticksInGround);
+        compound.putBoolean("inGround", this.inGround);
+        compound.putByte("PierceLevel", this.getPierce());
+        compound.putInt("Delay", this.getDelay());
+        compound.storeNullable("inBlockState", BlockState.CODEC, this.inBlockState);
+        if (getModelName() != null) compound.putString("model", getModelName());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
 
-        NBTHelper.getNBTCoupler(compound).get("Color", this::setColor)
-            .get("life", ((Integer v) -> this.ticksInGround = v))
-            .get("inBlockState",
-                ((CompoundTag v) -> this.inBlockState = NbtUtils
-                    .readBlockState(this.level().holderLookup(Registries.BLOCK), v)))
-            .get("inGround", ((Boolean v) -> this.inGround = v))
-            .get("damage", ((Double v) -> this.damage = v), this.damage).get("crit", this::setIsCritical)
-            .get("clip", this::setNoClip).get("PierceLevel", this::setPierce).get("model", this::setModelName)
-            .get("Delay", this::setDelay);
+        this.setColor(compound.getIntOr("Color", this.getColor()));
+        this.damage = compound.getDoubleOr("damage", this.damage);
+        this.setIsCritical(compound.getBooleanOr("crit", this.getIsCritical()));
+        this.setNoClip(compound.getBooleanOr("clip", this.isNoClip()));
+        this.ticksInGround = compound.getIntOr("life", this.ticksInGround);
+        this.inGround = compound.getBooleanOr("inGround", this.inGround);
+        this.setPierce(compound.getByteOr("PierceLevel", this.getPierce()));
+        this.setDelay(compound.getIntOr("Delay", this.getDelay()));
+        this.inBlockState = compound.read("inBlockState", BlockState.CODEC).orElse(null);
+        compound.getString("model").ifPresent(this::setModelName);
     }
 
     @Override
@@ -170,7 +174,6 @@ public class EntityAbstractSummonedSword extends Projectile implements IShootabl
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public boolean shouldRenderAtSqrDistance(double distance) {
         double d0 = this.getBoundingBox().getSize() * 10.0D;
         if (Double.isNaN(d0)) {
@@ -182,15 +185,8 @@ public class EntityAbstractSummonedSword extends Projectile implements IShootabl
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
-        this.setPos(x, y, z);
-        this.setRot(yaw, pitch);
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public void lerpMotion(double x, double y, double z) {
+    public void lerpMotion(net.minecraft.world.phys.Vec3 motion) {
+        double x = motion.x, y = motion.y, z = motion.z;
         this.setDeltaMovement(x, y, z);
         if (this.xRotO == 0.0F && this.yRotO == 0.0F) {
             float f = Mth.sqrt((float) (x * x + z * z));
@@ -198,7 +194,7 @@ public class EntityAbstractSummonedSword extends Projectile implements IShootabl
             this.setYRot((float) (Mth.atan2(x, z) * (double) (180F / (float) Math.PI)));
             this.xRotO = this.getXRot();
             this.yRotO = this.getYRot();
-            this.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
+            this.snapTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
             this.ticksInGround = 0;
         }
 
@@ -361,7 +357,7 @@ public class EntityAbstractSummonedSword extends Projectile implements IShootabl
                     }
                     Entity shooter = this.getShooter();
                     if (target instanceof LivingEntity && shooter instanceof LivingEntity) {
-                        if (!TargetSelector.test.test((LivingEntity) shooter, (LivingEntity) target)) {
+                        if (!TargetSelector.matches(this.level(), TargetSelector.test, (LivingEntity) shooter, (LivingEntity) target)) {
                             raytraceresult = null;
                             entityHit = null;
                         }
@@ -372,7 +368,7 @@ public class EntityAbstractSummonedSword extends Projectile implements IShootabl
                     && !(disallowedHitBlock && raytraceresult.getType() == HitResult.Type.BLOCK)
                     && impactCheck) {
                     this.onHit(raytraceresult);
-                    this.hasImpulse = true;
+                    this.needsSync = true;
                 } else if (!impactCheck && entityHit != null) {
                     Entity cancelledTarget = entityHit.getEntity();
                     if (this.alreadyHits == null) {
@@ -443,7 +439,7 @@ public class EntityAbstractSummonedSword extends Projectile implements IShootabl
             }
 
             // this.setPosition(this.getPosX(), this.getPosY(), this.getPosZ());
-            this.checkInsideBlocks();
+            this.applyEffectsFromBlocks();
         }
 
         if (!this.level().isClientSide() && ticksInGround <= 0 && 100 < this.tickCount) {
@@ -550,7 +546,8 @@ public class EntityAbstractSummonedSword extends Projectile implements IShootabl
             scale = (float) (AttackManager.getSlashBladeDamageScale(living) * SLASHBLADE_DAMAGE_MULTIPLIER.get());
         }
         float damageValue = i * scale;
-        if (targetEntity.hurt(damagesource, damageValue)) {
+        if (targetEntity.level() instanceof net.minecraft.server.level.ServerLevel damageLevel
+                && targetEntity.hurtServer(damageLevel, damagesource, damageValue)) {
             Entity hits = targetEntity;
             if (targetEntity instanceof PartEntity) {
                 hits = ((PartEntity<?>) targetEntity).getParent();
@@ -574,7 +571,7 @@ public class EntityAbstractSummonedSword extends Projectile implements IShootabl
 
                 if (!targetLivingEntity.equals(shooter) && targetLivingEntity instanceof Player
                     && shooter instanceof ServerPlayer) {
-                    ((ServerPlayer) shooter).playNotifySound(this.getHitEntityPlayerSound(), SoundSource.PLAYERS, 0.18F,
+                    SlashBlade.notifySound(shooter, this.getHitEntityPlayerSound(), SoundSource.PLAYERS, 0.18F,
                         0.45F);
                 }
             }
@@ -644,14 +641,8 @@ public class EntityAbstractSummonedSword extends Projectile implements IShootabl
     }
 
     public List<MobEffectInstance> getPotionEffects() {
-        List<MobEffectInstance> effects = new ArrayList<>();
-        CompoundTag data = this.getPersistentData();
-        if (data.contains("CustomPotionEffects", 9)) {
-            var list = data.getList("CustomPotionEffects", 10);
-            for (int i = 0; i < list.size(); i++) {
-                effects.add(MobEffectInstance.load(list.getCompound(i)));
-            }
-        }
+        var effects = new ArrayList<>(getPersistentData().read("CustomPotionEffects", MobEffectInstance.CODEC.listOf())
+                .orElseGet(List::of));
 
         if (effects.isEmpty()) {
             effects.add(new MobEffectInstance(MobEffects.POISON, 1, 1));
@@ -697,7 +688,7 @@ public class EntityAbstractSummonedSword extends Projectile implements IShootabl
         for (MobEffectInstance effectinstance : effects) {
             var effect = effectinstance.getEffect();
             if (effect.value().isInstantenous()) {
-                effect.value().applyInstantenousEffect(this, this.getShooter(), focusEntity, effectinstance.getAmplifier(),
+                if (this.level() instanceof net.minecraft.server.level.ServerLevel world) effect.value().applyInstantenousEffect(world, this, this.getShooter(), focusEntity, effectinstance.getAmplifier(),
                     factor);
             } else {
                 int duration = (int) (factor * (double) effectinstance.getDuration() + 0.5D);
@@ -771,14 +762,14 @@ public class EntityAbstractSummonedSword extends Projectile implements IShootabl
         return name;
     }
 
-    public Supplier<ResourceLocation> modelLoc = () -> ResourceLocation.parse(getModelName() + ".obj");
-    public Supplier<ResourceLocation> textureLoc = () -> ResourceLocation.parse(getModelName() + ".png");
+    public Supplier<Identifier> modelLoc = () -> Identifier.parse(getModelName() + ".obj");
+    public Supplier<Identifier> textureLoc = () -> Identifier.parse(getModelName() + ".png");
 
-    public ResourceLocation getModelLoc() {
+    public Identifier getModelLoc() {
         return modelLoc.get();
     }
 
-    public ResourceLocation getTextureLoc() {
+    public Identifier getTextureLoc() {
         return textureLoc.get();
     }
 

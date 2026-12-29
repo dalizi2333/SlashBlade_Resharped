@@ -8,7 +8,7 @@ import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import mods.flammpfeil.slashblade.registry.ComboStateRegistry;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.util.TimeValueHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -63,9 +63,9 @@ public class RootMotionApplier {
      */
     protected static final class SessionState {
         @Nullable
-        protected ResourceLocation comboId;
+        protected Identifier comboId;
         @Nullable
-        protected ResourceLocation trackKeyLoc;
+        protected Identifier trackKeyLoc;
         protected long actionTime = Long.MIN_VALUE;
         protected double visualOriginFrame = Double.NaN;
         protected double prevSampledFrame = Double.NaN;
@@ -115,7 +115,7 @@ public class RootMotionApplier {
      */
     protected static boolean isContinuousSubState(
         SessionState session,
-        ResourceLocation newTrackLoc,
+        Identifier newTrackLoc,
         double initFrame,
         double maxStepFrames
     ) {
@@ -136,7 +136,7 @@ public class RootMotionApplier {
     @SubscribeEvent
     public void onBladeMotion(BladeMotionEvent event) {
         LivingEntity entity = event.getEntity();
-        ComboState combo = ComboStateRegistry.REGISTRY.get(event.getCombo());
+        ComboState combo = ComboStateRegistry.REGISTRY.getValue(event.getCombo());
         Map<LivingEntity, SessionState> sessions = this.getSessionMap(entity);
         if (combo == null || !combo.getRootMotion().hasActiveAxis()) {
             sessions.remove(entity);
@@ -145,7 +145,7 @@ public class RootMotionApplier {
         RootMotionSettings settings = combo.getRootMotion();
         SessionState session = sessions.computeIfAbsent(entity, k -> new SessionState());
         double initFrame = settings.resolveStartFrame(combo.getStartFrame());
-        ResourceLocation newTrackLoc = settings.motionLoc() != null ? settings.motionLoc() : combo.getMotionLoc();
+        Identifier newTrackLoc = settings.motionLoc() != null ? settings.motionLoc() : combo.getMotionLoc();
         double maxStepFrames = Math.max(2.5D, 2.25D * 1.5D * Math.max(0.5D, combo.getSpeed()));
         boolean continuousSubState = isContinuousSubState(session, newTrackLoc, initFrame, maxStepFrames);
         double resolvedOrigin = settings.resolveVisualOriginFrame(
@@ -248,14 +248,14 @@ public class RootMotionApplier {
             return;
         }
         
-        Map.Entry<Integer, ResourceLocation> currentEntry = state.peekCurrentComboStateTicks(entity);
-        ResourceLocation comboId = currentEntry.getValue();
+        Map.Entry<Integer, Identifier> currentEntry = state.peekCurrentComboStateTicks(entity);
+        Identifier comboId = currentEntry.getValue();
         if (ComboStateRegistry.NONE.getId().equals(comboId)) {
             this.getSessionMap(entity).remove(entity);
             return;
         }
         
-        ComboState combo = ComboStateRegistry.REGISTRY.get(comboId);
+        ComboState combo = ComboStateRegistry.REGISTRY.getValue(comboId);
         if (combo == null) {
             return;
         }
@@ -307,7 +307,7 @@ public class RootMotionApplier {
         if (!Objects.equals(session.comboId, comboId)
             || Double.isNaN(session.lastSampledFrame)
             || Double.isNaN(session.lastRawFrame)) {
-            ResourceLocation newTrackLoc = settings.motionLoc() != null ? settings.motionLoc() : combo.getMotionLoc();
+            Identifier newTrackLoc = settings.motionLoc() != null ? settings.motionLoc() : combo.getMotionLoc();
             double maxStepFrames = Math.max(2.5D, 2.25D * 1.5D * Math.max(0.5D, combo.getSpeed()));
             boolean continuousSubState = isContinuousSubState(session, newTrackLoc, startFrame, maxStepFrames);
             double resolvedOrigin = settings.resolveVisualOriginFrame(
@@ -500,7 +500,7 @@ public class RootMotionApplier {
      */
     protected static boolean isAboveGround(LivingEntity entity, float maxUpStep) {
         return entity.onGround()
-            || entity.fallDistance < maxUpStep && !canFallAtLeast(entity, 0.0D, 0.0D, maxUpStep - entity.fallDistance);
+            || entity.fallDistance < maxUpStep && !canFallAtLeast(entity, 0.0D, 0.0D, (float) (maxUpStep - entity.fallDistance));
     }
     
     /**

@@ -8,23 +8,18 @@ import mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject;
 import mods.flammpfeil.slashblade.client.renderer.util.BladeRenderState;
 import mods.flammpfeil.slashblade.client.renderer.util.MSAutoCloser;
 import mods.flammpfeil.slashblade.entity.EntityDrive;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class DriveRenderer<T extends EntityDrive> extends EntityRenderer<T> {
+public class DriveRenderer<T extends EntityDrive> extends BladeEntityRenderer<T> {
     
-    private static final ResourceLocation TEXTURE = SlashBlade.prefix("model/util/ss.png");
-    private static final ResourceLocation MODEL = SlashBlade.prefix("model/util/drive.obj");
+    private static final Identifier TEXTURE = SlashBlade.prefix("model/util/ss.png");
+    private static final Identifier MODEL = SlashBlade.prefix("model/util/drive.obj");
     
-    @Override
-    public ResourceLocation getTextureLocation(T entity) {
+    public Identifier getTextureLocation(T entity) {
         return entity.getTextureLoc();
     }
     
@@ -33,7 +28,7 @@ public class DriveRenderer<T extends EntityDrive> extends EntityRenderer<T> {
     }
     
     @Override
-    public void render(T entity, float entityYaw, float partialTicks, PoseStack matrixStack, MultiBufferSource bufferIn,
+    public void render(T entity, float entityYaw, float partialTicks, PoseStack matrixStack, SubmitNodeCollector bufferIn,
                        int packedLightIn) {
         
         try (MSAutoCloser ignored = MSAutoCloser.pushMatrix(matrixStack)) {

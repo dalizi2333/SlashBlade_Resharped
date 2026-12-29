@@ -57,7 +57,7 @@ public class KnockBackHandler {
             return;
         }
         
-        target.hasImpulse = true;
+        target.needsSync = true;
         
         Vec3 motion = target.getDeltaMovement();
         

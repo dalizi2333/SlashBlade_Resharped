@@ -97,7 +97,7 @@ public class EntityStormSwords extends EntityAbstractSummonedSword {
                 && !net.neoforged.neoforge.event.EventHooks.onProjectileImpact(this, raytraceresult)) {
             this.onHit(raytraceresult);
             this.resetAlreadyHits();
-            this.hasImpulse = true;
+            this.needsSync = true;
         }
     }
 

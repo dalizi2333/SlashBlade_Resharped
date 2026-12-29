@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "slashblade:blade",
+    "base": "slashblade:item/slashblade_wood"
+  }
+}

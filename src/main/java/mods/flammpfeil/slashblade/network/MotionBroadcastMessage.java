@@ -7,26 +7,26 @@ import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.UUID;
 
-public record MotionBroadcastMessage(UUID playerId, ResourceLocation combo,
+public record MotionBroadcastMessage(UUID playerId, Identifier combo,
                                      long actionTime) implements CustomPacketPayload {
     public static final Type<MotionBroadcastMessage> TYPE = new Type<>(SlashBlade.prefix("motion_broadcast"));
     public static final StreamCodec<RegistryFriendlyByteBuf, MotionBroadcastMessage> STREAM_CODEC = CustomPacketPayload
         .codec(MotionBroadcastMessage::write, MotionBroadcastMessage::new);
     
     private MotionBroadcastMessage(RegistryFriendlyByteBuf buf) {
-        this(buf.readUUID(), buf.readResourceLocation(), buf.readVarLong());
+        this(buf.readUUID(), buf.readIdentifier(), buf.readVarLong());
     }
     
     private void write(RegistryFriendlyByteBuf buf) {
         buf.writeUUID(this.playerId);
-        buf.writeResourceLocation(this.combo);
+        buf.writeIdentifier(this.combo);
         buf.writeVarLong(this.actionTime);
     }
     
@@ -40,7 +40,7 @@ public record MotionBroadcastMessage(UUID playerId, ResourceLocation combo,
         if (target == null) {
             return;
         }
-        ComboState comboState = ComboStateRegistry.REGISTRY.get(msg.combo());
+        ComboState comboState = ComboStateRegistry.REGISTRY.getValue(msg.combo());
         if (comboState == null) {
             return;
         }

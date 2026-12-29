@@ -1,9 +1,4 @@
-@MethodsReturnNonnullByDefault
-@FieldsAreNonnullByDefault
 @ParametersAreNonnullByDefault
 package mods.flammpfeil.slashblade.compat.playerAnim;
-
-import net.minecraft.FieldsAreNonnullByDefault;
-import net.minecraft.MethodsReturnNonnullByDefault;
 
 import javax.annotation.ParametersAreNonnullByDefault;

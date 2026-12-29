@@ -4,16 +4,16 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import mods.flammpfeil.slashblade.SlashBlade;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Collection;
 import java.util.Map;
 
 public class BladeRegisterManager {
-    public static Map<ResourceLocation, ItemStack> CACHE = new Object2ObjectOpenHashMap<>();
+    public static Map<Identifier, ItemStack> CACHE = new Object2ObjectOpenHashMap<>();
     
-    public static ItemStack getBlade(ResourceLocation resourceLocation) {
+    public static ItemStack getBlade(Identifier resourceLocation) {
         return CACHE.get(resourceLocation);
     }
     
@@ -28,7 +28,7 @@ public class BladeRegisterManager {
             SlashBlade.getSlashBladeDefinitionRegistry(level)
                 .entrySet()
                 .forEach(entry ->
-                    CACHE.put(entry.getKey().location(), entry.getValue().getBlade(level.registryAccess())));
+                    CACHE.put(entry.getKey().identifier(), entry.getValue().getBlade(level.registryAccess())));
         }
     }
 }

@@ -10,20 +10,15 @@ import mods.flammpfeil.slashblade.client.renderer.util.BladeRenderState;
 import mods.flammpfeil.slashblade.client.renderer.util.MSAutoCloser;
 import mods.flammpfeil.slashblade.entity.EntitySlashEffect;
 import mods.flammpfeil.slashblade.event.client.SlashEffectRenderConsumerRegistry;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class SlashEffectRenderer<T extends EntitySlashEffect> extends EntityRenderer<T> {
+public class SlashEffectRenderer<T extends EntitySlashEffect> extends BladeEntityRenderer<T> {
 
-    @Override
-    public ResourceLocation getTextureLocation(T entity) {
+    public Identifier getTextureLocation(T entity) {
         return entity.getTextureLocation();
     }
 
@@ -33,7 +28,7 @@ public class SlashEffectRenderer<T extends EntitySlashEffect> extends EntityRend
 
     @Override
     public void render(T entity, float entityYRot, float partialTick, PoseStack matrixStackIn,
-                       MultiBufferSource bufferIn, int packedLightIn) {
+                       SubmitNodeCollector bufferIn, int packedLightIn) {
         SlashEffectRenderConsumerRegistry.getOrDefault(entity.getRenderConsumerId())
             .render(this, entity, entityYRot, partialTick, matrixStackIn, bufferIn, packedLightIn);
     }
@@ -72,7 +67,7 @@ public class SlashEffectRenderer<T extends EntitySlashEffect> extends EntityRend
 
                 ConcentrationRanks rank = entity.getRankCode();
 
-                ResourceLocation rl = entity.getTextureLocation();
+                Identifier rl = entity.getTextureLocation();
 
                 int alpha = ((0xFF & (int) (0xFF * baseAlpha)) << 24);
 
@@ -134,6 +129,6 @@ public class SlashEffectRenderer<T extends EntitySlashEffect> extends EntityRend
         };
 
         void render(SlashEffectRenderer<?> renderer, EntitySlashEffect entity, float entityYRot, float partialTick,
-                    PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn);
+                    PoseStack matrixStackIn, SubmitNodeCollector bufferIn, int packedLightIn);
     }
 }

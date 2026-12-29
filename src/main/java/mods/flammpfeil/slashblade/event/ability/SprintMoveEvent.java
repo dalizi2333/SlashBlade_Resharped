@@ -6,7 +6,6 @@ package mods.flammpfeil.slashblade.event.ability;
  * @author Arcomit
  * @since 2026-05-04
  */
-import lombok.Getter;
 import mods.flammpfeil.slashblade.util.InputCommand;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -16,13 +15,16 @@ import net.neoforged.bus.api.ICancellableEvent;
 import java.util.EnumSet;
 
 public class SprintMoveEvent extends Event implements ICancellableEvent {
-	@Getter
 	private final ServerPlayer player;
 	private final EnumSet<InputCommand> currentCommands;
 
 	public SprintMoveEvent(ServerPlayer player, EnumSet<InputCommand> currentCommands) {
 		this.player = player;
 		this.currentCommands = currentCommands;
+	}
+
+	public ServerPlayer getPlayer() {
+		return player;
 	}
 
 	public EnumSet<InputCommand> getCommands() {

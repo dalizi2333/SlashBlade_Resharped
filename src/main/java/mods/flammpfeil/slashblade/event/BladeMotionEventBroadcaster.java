@@ -29,7 +29,7 @@ public class BladeMotionEventBroadcaster {
             return;
         }
 
-        PacketDistributor.sendToPlayersNear(sp.serverLevel(), null, sp.getX(), sp.getY(), sp.getZ(), 20,
+        PacketDistributor.sendToPlayersNear(sp.level(), null, sp.getX(), sp.getY(), sp.getZ(), 20,
                 new MotionBroadcastMessage(sp.getUUID(), event.getCombo(), event.getActionTime()));
     }
 }

@@ -17,7 +17,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -33,11 +33,11 @@ import java.util.function.Function;
 
 public class ComboState {
     public static final ResourceKey<Registry<ComboState>> REGISTRY_KEY = ResourceKey
-        .createRegistryKey(ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID, "combo_state"));
+        .createRegistryKey(Identifier.fromNamespaceAndPath(SlashBlade.MODID, "combo_state"));
     public static final TimeLineTickAction EMPTY_TICK_ACTION = TimeLineTickAction.getBuilder().build();
     public static final String LAST_PROCESSED_TICK_KEY = SlashBlade.MODID + ".lastProcessedTick";
     
-    private final ResourceLocation motionLoc;
+    private final Identifier motionLoc;
     
     // frame
     private final int start;
@@ -50,8 +50,8 @@ public class ComboState {
     // Next input acceptance period *ms
     public int timeout;
     
-    private final Function<LivingEntity, ResourceLocation> next;
-    private final Function<LivingEntity, ResourceLocation> nextOfTimeout;
+    private final Function<LivingEntity, Identifier> next;
+    private final Function<LivingEntity, Identifier> nextOfTimeout;
     
     private final Consumer<LivingEntity> holdAction;
     
@@ -70,7 +70,7 @@ public class ComboState {
     private final TreeMap<Integer, Float> rotationKeyframes;
     
     /**
-     * 主刀渲染相对于玩家实体与 {@code playeranimator} {@code body} 骨骼的姿态坐标空间（默认 {@link BladePoseSpace#LEGACY}）。
+     * 主刀渲染相对于玩家实体与 PAL {@code body} 骨骼的姿态坐标空间（默认 {@link BladePoseSpace#LEGACY}）。
      */
     protected final BladePoseSpace poseSpace;
     
@@ -84,7 +84,7 @@ public class ComboState {
      */
     protected final boolean leftClickCombo;
     
-    public ResourceLocation getMotionLoc() {
+    public Identifier getMotionLoc() {
         return motionLoc;
     }
     
@@ -130,7 +130,7 @@ public class ComboState {
     }
     
     @Nullable
-    public static ResourceLocation getRegistryKey(ComboState state) {
+    public static Identifier getRegistryKey(ComboState state) {
         return ComboStateRegistry.REGISTRY.getKey(state);
     }
     
@@ -167,17 +167,17 @@ public class ComboState {
         this.leftClickCombo = builder.leftClickCombo;
     }
     
-    public ResourceLocation getNext(LivingEntity living) {
+    public Identifier getNext(LivingEntity living) {
         return this.next.apply(living);
     }
     
-    public ResourceLocation getNextOfTimeout(LivingEntity living) {
+    public Identifier getNextOfTimeout(LivingEntity living) {
         return this.nextOfTimeout.apply(living);
     }
     
     @Nullable
     public ComboState checkTimeOut(LivingEntity living, float msec) {
-        return this.getTimeoutMS() < msec ? ComboStateRegistry.REGISTRY.get(this.nextOfTimeout.apply(living)) : this;
+        return this.getTimeoutMS() < msec ? ComboStateRegistry.REGISTRY.getValue(this.nextOfTimeout.apply(living)) : this;
     }
     
     public boolean isAerial() {
@@ -236,22 +236,22 @@ public class ComboState {
         }
     }
     
-    public static class TimeoutNext implements Function<LivingEntity, ResourceLocation> {
+    public static class TimeoutNext implements Function<LivingEntity, Identifier> {
         
         long timeout;
-        Function<LivingEntity, ResourceLocation> next;
+        Function<LivingEntity, Identifier> next;
         
-        static public TimeoutNext buildFromFrame(int timeoutFrame, Function<LivingEntity, ResourceLocation> next) {
+        static public TimeoutNext buildFromFrame(int timeoutFrame, Function<LivingEntity, Identifier> next) {
             return new TimeoutNext((int) TimeValueHelper.getTicksFromFrames(timeoutFrame), next);
         }
         
-        public TimeoutNext(long timeout, Function<LivingEntity, ResourceLocation> next) {
+        public TimeoutNext(long timeout, Function<LivingEntity, Identifier> next) {
             this.timeout = timeout;
             this.next = next;
         }
         
         @Override
-        public ResourceLocation apply(LivingEntity livingEntity) {
+        public Identifier apply(LivingEntity livingEntity) {
             
             long elapsed = ComboState.getElapsed(livingEntity);
             
@@ -298,7 +298,7 @@ public class ComboState {
             int elapsed = (int) getElapsed(livingEntity);
             CompoundTag persistentData = livingEntity.getPersistentData();
             
-            int lastProcessedTick = persistentData.getInt(LAST_PROCESSED_TICK_KEY);
+            int lastProcessedTick = persistentData.getIntOr(LAST_PROCESSED_TICK_KEY, 0);
             if (lastProcessedTick > elapsed) {
                 return;
             }
@@ -326,9 +326,9 @@ public class ComboState {
         private float speed;
         private boolean loop;
         private int timeout;
-        private ResourceLocation motionLoc;
-        private Function<LivingEntity, ResourceLocation> next;
-        private Function<LivingEntity, ResourceLocation> nextOfTimeout;
+        private Identifier motionLoc;
+        private Function<LivingEntity, Identifier> next;
+        private Function<LivingEntity, Identifier> nextOfTimeout;
         
         private boolean aerial;
         
@@ -412,17 +412,17 @@ public class ComboState {
             return this;
         }
         
-        public Builder motionLoc(ResourceLocation motionLoc) {
+        public Builder motionLoc(Identifier motionLoc) {
             this.motionLoc = motionLoc;
             return this;
         }
         
-        public Builder next(Function<LivingEntity, ResourceLocation> next) {
+        public Builder next(Function<LivingEntity, Identifier> next) {
             this.next = next;
             return this;
         }
         
-        public Builder nextOfTimeout(Function<LivingEntity, ResourceLocation> nextOfTimeout) {
+        public Builder nextOfTimeout(Function<LivingEntity, Identifier> nextOfTimeout) {
             this.nextOfTimeout = nextOfTimeout;
             return this;
         }
@@ -478,7 +478,7 @@ public class ComboState {
         }
         
         /**
-         * 设置主刀渲染相对于玩家与 {@code playeranimator} 的姿态坐标空间。
+         * 设置主刀渲染相对于玩家与 PAL 的姿态坐标空间。
          *
          * @param poseSpace 姿态坐标空间
          * @return 构建器自身
@@ -515,7 +515,7 @@ public class ComboState {
          * @param playerMotionLoc 玩家动画 VMD 资源位置
          * @return 构建器自身
          */
-        public Builder enableHorizontalRootMotion(ResourceLocation playerMotionLoc) {
+        public Builder enableHorizontalRootMotion(Identifier playerMotionLoc) {
             this.rootMotion = RootMotionSettings.horizontal().motionLoc(playerMotionLoc).build();
             return this;
         }
@@ -557,17 +557,17 @@ public class ComboState {
         default TickAction andThen(Consumer<? super LivingEntity> after) {
             return (LivingEntity livingEntity) -> {
                 CompoundTag persistentData = livingEntity.getPersistentData();
-                int lastProcessedTick = persistentData.getInt(LAST_PROCESSED_TICK_KEY);
+                int lastProcessedTick = persistentData.getIntOr(LAST_PROCESSED_TICK_KEY, 0);
                 int lastProcessedTick2 = lastProcessedTick;
                 if (after instanceof TimeLineTickAction) {
                     accept(livingEntity);
-                    lastProcessedTick2 = persistentData.getInt(LAST_PROCESSED_TICK_KEY);
+                    lastProcessedTick2 = persistentData.getIntOr(LAST_PROCESSED_TICK_KEY, 0);
                     persistentData.putInt(LAST_PROCESSED_TICK_KEY, lastProcessedTick);
                 } else {
                     accept(livingEntity);
                 }
                 after.accept(livingEntity);
-                if (persistentData.getInt(LAST_PROCESSED_TICK_KEY) == lastProcessedTick) {
+                if (persistentData.getIntOr(LAST_PROCESSED_TICK_KEY, 0) == lastProcessedTick) {
                     persistentData.putInt(LAST_PROCESSED_TICK_KEY, lastProcessedTick2);
                 }
             };

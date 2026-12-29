@@ -1,9 +1,13 @@
 package mods.flammpfeil.slashblade.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+
+import net.minecraft.world.level.storage.ValueInput;
+
+
 import mods.flammpfeil.slashblade.RegistryEvents;
 import mods.flammpfeil.slashblade.util.*;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -22,8 +26,6 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
@@ -81,21 +83,27 @@ public class EntityJudgementCut extends Projectile implements IShootable {
     }
     
     @Override
-    protected void addAdditionalSaveData(@NotNull CompoundTag compound) {
+    protected void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         
-        NBTHelper.getNBTCoupler(compound).put("Color", this.getColor()).put("Rank", this.getRank())
-            .put("damage", this.damage).put("crit", this.getIsCritical()).put("clip", this.isNoClip())
-            .put("Lifetime", this.getLifetime());
+        compound.putInt("Color", this.getColor());
+        compound.putDouble("damage", this.damage);
+        compound.putBoolean("crit", this.getIsCritical());
+        compound.putBoolean("clip", this.isNoClip());
+        compound.putFloat("Rank", this.getRank());
+        compound.putInt("Lifetime", this.getLifetime());
     }
     
     @Override
-    protected void readAdditionalSaveData(@NotNull CompoundTag compound) {
+    protected void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
         
-        NBTHelper.getNBTCoupler(compound).get("Color", this::setColor).get("Rank", this::setRank)
-            .get("damage", ((Double v) -> this.damage = v), this.damage).get("crit", this::setIsCritical)
-            .get("clip", this::setNoClip).get("Lifetime", this::setLifetime);
+        this.setColor(compound.getIntOr("Color", this.getColor()));
+        this.damage = compound.getDoubleOr("damage", this.damage);
+        this.setIsCritical(compound.getBooleanOr("crit", this.getIsCritical()));
+        this.setNoClip(compound.getBooleanOr("clip", this.isNoClip()));
+        this.setRank(compound.getFloatOr("Rank", this.getRank()));
+        this.setLifetime(compound.getIntOr("Lifetime", this.getLifetime()));
     }
     
     @Override
@@ -109,7 +117,6 @@ public class EntityJudgementCut extends Projectile implements IShootable {
     }
     
     @Override
-    @OnlyIn(Dist.CLIENT)
     public boolean shouldRenderAtSqrDistance(double distance) {
         double d0 = this.getBoundingBox().getSize() * 10.0D;
         if (Double.isNaN(d0)) {
@@ -121,15 +128,7 @@ public class EntityJudgementCut extends Projectile implements IShootable {
     }
     
     @Override
-    @OnlyIn(Dist.CLIENT)
-    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
-        this.setPos(x, y, z);
-        this.setRot(yaw, pitch);
-    }
-    
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public void lerpMotion(double x, double y, double z) {
+    public void lerpMotion(net.minecraft.world.phys.Vec3 motion) {
         this.setDeltaMovement(0, 0, 0);
     }
     
@@ -217,7 +216,7 @@ public class EntityJudgementCut extends Projectile implements IShootable {
             final int count = 3;
             if (getIsCritical() && 0 < tickCount && tickCount <= count) {
                 EntitySlashEffect jc = new EntitySlashEffect(RegistryEvents.SlashEffect, this.level());
-                jc.absMoveTo(this.getX(), this.getY(), this.getZ(), (360.0f / count) * tickCount + this.seed, 0);
+                jc.snapTo(this.getX(), this.getY(), this.getZ(), (360.0f / count) * tickCount + this.seed, 0);
                 jc.setRotationRoll(30);
                 
                 jc.setOwner(this.getShooter());
@@ -334,14 +333,8 @@ public class EntityJudgementCut extends Projectile implements IShootable {
     }
     
     public List<MobEffectInstance> getPotionEffects() {
-        List<MobEffectInstance> effects = new ArrayList<>();
-        CompoundTag data = this.getPersistentData();
-        if (data.contains("CustomPotionEffects", 9)) {
-            var list = data.getList("CustomPotionEffects", 10);
-            for (int i = 0; i < list.size(); i++) {
-                effects.add(MobEffectInstance.load(list.getCompound(i)));
-            }
-        }
+        var effects = new ArrayList<>(getPersistentData().read("CustomPotionEffects", MobEffectInstance.CODEC.listOf())
+                .orElseGet(List::of));
         
         if (effects.isEmpty()) {
             effects.add(new MobEffectInstance(MobEffects.POISON, 1, 1));
@@ -388,7 +381,7 @@ public class EntityJudgementCut extends Projectile implements IShootable {
         for (MobEffectInstance effectinstance : effects) {
             var effect = effectinstance.getEffect();
             if (effect.value().isInstantenous()) {
-                effect.value().applyInstantenousEffect(this, this.getShooter(), focusEntity, effectinstance.getAmplifier(),
+                if (this.level() instanceof net.minecraft.server.level.ServerLevel world) effect.value().applyInstantenousEffect(world, this, this.getShooter(), focusEntity, effectinstance.getAmplifier(),
                     factor);
             } else {
                 int duration = (int) (factor * (double) effectinstance.getDuration() + 0.5D);

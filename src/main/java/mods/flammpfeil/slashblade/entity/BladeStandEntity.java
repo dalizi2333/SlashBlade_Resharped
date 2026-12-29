@@ -1,5 +1,17 @@
 package mods.flammpfeil.slashblade.entity;
 
+import net.minecraft.world.level.storage.TagValueInput;
+
+import net.minecraft.world.level.storage.TagValueOutput;
+
+import net.minecraft.util.ProblemReporter;
+
+import net.minecraft.server.level.ServerLevel;
+
+import net.minecraft.world.level.storage.ValueOutput;
+
+import net.minecraft.world.level.storage.ValueInput;
+
 import mods.flammpfeil.slashblade.RegistryEvents;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
@@ -11,7 +23,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
@@ -47,11 +59,11 @@ public class BladeStandEntity extends ItemFrame implements IEntityWithComplexSpa
     }
     
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         String standTypeStr;
         if (this.currentType != null) {
-            ResourceLocation itemsKey = BuiltInRegistries.ITEM.getKey(this.currentType);
+            Identifier itemsKey = BuiltInRegistries.ITEM.getKey(this.currentType);
             standTypeStr = itemsKey.toString();
         } else {
             standTypeStr = "";
@@ -62,32 +74,32 @@ public class BladeStandEntity extends ItemFrame implements IEntityWithComplexSpa
     }
     
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        String standTypeStr = compound.getString("StandType");
+        String standTypeStr = compound.getStringOr("StandType", "");
         if (standTypeStr.isEmpty()) {
             this.currentType = null;
         } else {
-            ResourceLocation loc = ResourceLocation.tryParse(standTypeStr);
-            this.currentType = loc != null ? BuiltInRegistries.ITEM.get(loc) : null;
+            Identifier loc = Identifier.tryParse(standTypeStr);
+            this.currentType = loc != null ? BuiltInRegistries.ITEM.getValue(loc) : null;
         }
-        byte poseOrdinal = compound.getByte("Pose");
+        byte poseOrdinal = compound.getByteOr("Pose", (byte) 0);
         Pose[] poses = Pose.values();
-        this.setPose(poses.length > 0 ? poses[poseOrdinal % poses.length] : Pose.STANDING);
+        this.setPose(poses.length > 0 ? poses[Math.floorMod(poseOrdinal, poses.length)] : Pose.STANDING);
     }
     
     @Override
     public void writeSpawnData(RegistryFriendlyByteBuf buffer) {
-        CompoundTag tag = new CompoundTag();
-        this.addAdditionalSaveData(tag);
-        buffer.writeNbt(tag);
+        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registryAccess());
+        this.addAdditionalSaveData(output);
+        buffer.writeNbt(output.buildResult());
     }
     
     @Override
     public void readSpawnData(RegistryFriendlyByteBuf additionalData) {
         CompoundTag tag = additionalData.readNbt();
         if (tag != null) {
-            this.readAdditionalSaveData(tag);
+            this.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, registryAccess(), tag));
         }
     }
     
@@ -103,7 +115,7 @@ public class BladeStandEntity extends ItemFrame implements IEntityWithComplexSpa
     
     @Nullable
     @Override
-    public ItemEntity spawnAtLocation(ItemLike iip) {
+    public ItemEntity spawnAtLocation(ServerLevel level, ItemLike iip) {
         if (iip.equals(Items.ITEM_FRAME)) {
             if (this.currentType == null || this.currentType.equals(Items.AIR)) {
                 return null;
@@ -111,19 +123,19 @@ public class BladeStandEntity extends ItemFrame implements IEntityWithComplexSpa
             
             iip = this.currentType;
         }
-        return super.spawnAtLocation(iip);
+        return super.spawnAtLocation(level, iip);
     }
     
     @Override
-    public boolean hurt(DamageSource damageSource, float cat) {
+    public boolean hurtServer(ServerLevel level, DamageSource damageSource, float cat) {
         ItemStack blade = this.getItem();
         
         if (blade.isEmpty()) {
-            return super.hurt(damageSource, cat);
+            return super.hurtServer(level, damageSource, cat);
         }
         
         if (BladeStateAccess.of(blade).isEmpty()) {
-            return super.hurt(damageSource, cat);
+            return super.hurtServer(level, damageSource, cat);
         }
         
         ISlashBladeState state = BladeStateAccess.of(blade).orElseThrow();
@@ -131,11 +143,11 @@ public class BladeStandEntity extends ItemFrame implements IEntityWithComplexSpa
             return true;
         }
         
-        return super.hurt(damageSource, cat);
+        return super.hurtServer(level, damageSource, cat);
     }
     
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, net.minecraft.world.phys.Vec3 point) {
         InteractionResult result = InteractionResult.PASS;
         if (!this.level().isClientSide() && hand == InteractionHand.MAIN_HAND) {
             ItemStack itemstack = player.getItemInHand(hand);

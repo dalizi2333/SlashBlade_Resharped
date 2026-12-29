@@ -9,7 +9,7 @@ import mods.flammpfeil.slashblade.util.InputCommand;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -46,7 +46,7 @@ public class KickJump {
     static final TargetingConditions tc = new TargetingConditions(false).ignoreLineOfSight()
             .ignoreInvisibilityTesting();
 
-    static public final ResourceLocation ADVANCEMENT_KICK_JUMP = ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID,
+    static public final Identifier ADVANCEMENT_KICK_JUMP = Identifier.fromNamespaceAndPath(SlashBlade.MODID,
             "abilities/kick_jump");
 
     static public final String KEY_KICKJUMP = "sb.kickjump";
@@ -69,7 +69,7 @@ public class KickJump {
             return;
         }
 
-        if (0 != sender.getPersistentData().getInt(KEY_KICKJUMP)) {
+        if (0 != sender.getPersistentData().getIntOr(KEY_KICKJUMP, 0)) {
             return;
         }
 
@@ -105,7 +105,7 @@ public class KickJump {
         }
 
         AdvancementHelper.grantCriterion(sender, ADVANCEMENT_KICK_JUMP);
-        sender.playNotifySound(SoundEvents.PLAYER_SMALL_FALL, SoundSource.PLAYERS, 0.5f, 1.2f);
+        SlashBlade.notifySound(sender, SoundEvents.PLAYER_SMALL_FALL, SoundSource.PLAYERS, 0.5f, 1.2f);
 
         BladeStateAccess.of(sender.getMainHandItem()).ifPresent(s -> s.updateComboSeq(sender, ComboStateRegistry.NONE.getId()));
 
@@ -120,9 +120,9 @@ public class KickJump {
     public void onTick(PlayerTickEvent.Pre event) {
         Player player = event.getEntity();
         // cooldown
-        if (player.onGround() && 0 < player.getPersistentData().getInt(KEY_KICKJUMP)) {
+        if (player.onGround() && 0 < player.getPersistentData().getIntOr(KEY_KICKJUMP, 0)) {
 
-            int count = player.getPersistentData().getInt(KEY_KICKJUMP);
+            int count = player.getPersistentData().getIntOr(KEY_KICKJUMP, 0);
             count--;
 
             if (count <= 0) {

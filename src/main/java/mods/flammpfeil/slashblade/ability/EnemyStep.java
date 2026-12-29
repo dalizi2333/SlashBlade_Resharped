@@ -9,7 +9,7 @@ import mods.flammpfeil.slashblade.util.InputCommand;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -45,7 +45,7 @@ public class EnemyStep {
     static final TargetingConditions tc = new TargetingConditions(false).ignoreLineOfSight()
             .ignoreInvisibilityTesting();
 
-    static public final ResourceLocation ADVANCEMENT_ENEMY_STEP = ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID,
+    static public final Identifier ADVANCEMENT_ENEMY_STEP = Identifier.fromNamespaceAndPath(SlashBlade.MODID,
             "abilities/enemy_step");
 
     @SubscribeEvent
@@ -54,7 +54,7 @@ public class EnemyStep {
         EnumSet<InputCommand> old = event.getOld();
         EnumSet<InputCommand> current = event.getCurrent();
         ServerPlayer sender = event.getEntity();
-        Level worldIn = sender.level();
+        ServerLevel worldIn = sender.level();
 
         if (sender.onGround()) {
             return;
@@ -81,7 +81,7 @@ public class EnemyStep {
         sender.connection.send(new ClientboundSetEntityMotionPacket(sender.getId(), motion.scale(0.75f)));
 
         AdvancementHelper.grantCriterion(sender, ADVANCEMENT_ENEMY_STEP);
-        sender.playNotifySound(SoundEvents.PLAYER_SMALL_FALL, SoundSource.PLAYERS, 0.5f, 1.2f);
+        SlashBlade.notifySound(sender, SoundEvents.PLAYER_SMALL_FALL, SoundSource.PLAYERS, 0.5f, 1.2f);
 
         BladeStateAccess.of(sender.getMainHandItem()).ifPresent(s -> s.updateComboSeq(sender, ComboStateRegistry.NONE.getId()));
 

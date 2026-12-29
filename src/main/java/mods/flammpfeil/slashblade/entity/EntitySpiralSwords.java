@@ -44,7 +44,7 @@ public class EntitySpiralSwords extends EntityAbstractSummonedSword {
         if (!itFired()) {
             if (level().isClientSide()) {
             	if (getVehicle() == null && this.getOwner() != null) {
-                    startRiding(this.getOwner(), true);
+                    startRiding(this.getOwner(), true, true);
                 }
             }
         }
@@ -110,7 +110,7 @@ public class EntitySpiralSwords extends EntityAbstractSummonedSword {
                 && !net.neoforged.neoforge.event.EventHooks.onProjectileImpact(this, raytraceresult)) {
             this.onHit(raytraceresult);
             this.resetAlreadyHits();
-            this.hasImpulse = true;
+            this.needsSync = true;
         }
     }
 

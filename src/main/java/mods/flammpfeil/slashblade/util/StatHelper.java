@@ -1,6 +1,6 @@
 package mods.flammpfeil.slashblade.util;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.ServerStatsCounter;
 import net.minecraft.stats.Stat;
@@ -10,7 +10,7 @@ public class StatHelper {
 
     static final long MAX_VALUE = Integer.MAX_VALUE;
 
-    static public int increase(ServerPlayer player, ResourceLocation loc, int amount) {
+    static public int increase(ServerPlayer player, Identifier loc, int amount) {
         Stat<?> stat = Stats.CUSTOM.get(loc);
         ServerStatsCounter stats = player.getStats();
 

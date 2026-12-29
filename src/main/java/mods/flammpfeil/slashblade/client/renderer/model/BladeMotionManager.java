@@ -3,7 +3,7 @@ package mods.flammpfeil.slashblade.client.renderer.model;
 import jp.nyatla.nymmd.MmdException;
 import jp.nyatla.nymmd.MmdVmdMotionMc;
 import mods.flammpfeil.slashblade.SlashBlade;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -30,7 +30,7 @@ public class BladeMotionManager extends AbstractBladeMotionManager<MmdVmdMotionM
     }
     
     @Override
-    protected MmdVmdMotionMc loadMotion(ResourceLocation key) throws IOException, MmdException {
+    protected MmdVmdMotionMc loadMotion(Identifier key) throws IOException, MmdException {
         return new MmdVmdMotionMc(key);
     }
     

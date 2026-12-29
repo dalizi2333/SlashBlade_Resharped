@@ -5,8 +5,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import mods.flammpfeil.slashblade.advancement.SlashBladeItemPredicate;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
 import mods.flammpfeil.slashblade.slasharts.SlashArts;
-import net.minecraft.advancements.critereon.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.advancements.criterion.*;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
@@ -24,7 +24,7 @@ public class DoSlashArtsTrigger extends SimpleCriterionTrigger<DoSlashArtsTrigge
     }
     
     public record TriggerInstance(Optional<ContextAwarePredicate> player,
-                                  Optional<ResourceLocation> slashArts,
+                                  Optional<Identifier> slashArts,
                                   Optional<ItemPredicate> item,
                                   Optional<SlashBladeItemPredicate> slashBladeItemPredicate,
                                   Optional<SlashArts.ArtsType> artsType,
@@ -33,7 +33,7 @@ public class DoSlashArtsTrigger extends SimpleCriterionTrigger<DoSlashArtsTrigge
         public static final Codec<TriggerInstance> CODEC = RecordCodecBuilder.create(
             p_337356_ -> p_337356_.group(
                 EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(TriggerInstance::player),
-                ResourceLocation.CODEC.optionalFieldOf("slash_arts").forGetter(TriggerInstance::slashArts),
+                Identifier.CODEC.optionalFieldOf("slash_arts").forGetter(TriggerInstance::slashArts),
                 ItemPredicate.CODEC.optionalFieldOf("item").forGetter(TriggerInstance::item),
                 SlashBladeItemPredicate.CODEC.optionalFieldOf("blade").forGetter(TriggerInstance::slashBladeItemPredicate),
                 SlashArts.ArtsType.CODEC.optionalFieldOf("type").forGetter(TriggerInstance::artsType),

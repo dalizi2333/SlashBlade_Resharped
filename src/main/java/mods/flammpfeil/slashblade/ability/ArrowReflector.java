@@ -6,10 +6,10 @@ import mods.flammpfeil.slashblade.registry.ComboStateRegistry;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.util.TargetSelector;
 import mods.flammpfeil.slashblade.util.TimeValueHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -88,15 +88,15 @@ public class ArrowReflector {
                 return;
             }
             
-            ResourceLocation old = s.getComboSeq();
-            ResourceLocation current = s.resolvCurrentComboState(attacker);
+            Identifier old = s.getComboSeq();
+            Identifier current = s.resolvCurrentComboState(attacker);
             // ComboStateRegistry access: REGISTRY is a vanilla Registry<ComboState>
-            ComboState currentCS = ComboStateRegistry.REGISTRY.get(current);
+            ComboState currentCS = ComboStateRegistry.REGISTRY.getValue(current);
             if (currentCS == null) {
                 currentCS = ComboStateRegistry.NONE.get();
             }
             if (!old.equals(current)) {
-                ComboState oldCS = ComboStateRegistry.REGISTRY.get(old);
+                ComboState oldCS = ComboStateRegistry.REGISTRY.getValue(old);
                 if (oldCS != null) {
                     ticks -= (int) TimeValueHelper.getTicksFromMSec(oldCS.getTimeoutMS());
                 }

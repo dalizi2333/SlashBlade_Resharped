@@ -9,9 +9,7 @@ import mods.flammpfeil.slashblade.init.DefaultResources;
 import mods.flammpfeil.slashblade.registry.slashblade.SlashBladeDefinition;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Registry;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 import java.util.Objects;
@@ -20,7 +18,6 @@ import java.util.concurrent.Executors;
 /**
  * Created by Furia on 2016/02/06.
  */
-@OnlyIn(Dist.CLIENT)
 public class BladeModelManager {
     
     private static final class SingletonHolder {
@@ -33,12 +30,12 @@ public class BladeModelManager {
     
     public static Registry<SlashBladeDefinition> getClientSlashBladeRegistry() {
         return Objects.requireNonNull(Minecraft.getInstance().getConnection()).registryAccess()
-            .registryOrThrow(SlashBladeDefinition.REGISTRY_KEY);
+            .lookupOrThrow(SlashBladeDefinition.REGISTRY_KEY);
     }
     
     public WavefrontObject defaultModel;
     
-    public LoadingCache<ResourceLocation, WavefrontObject> cache;
+    public LoadingCache<Identifier, WavefrontObject> cache;
     
     private BladeModelManager() {
         defaultModel = new WavefrontObject(DefaultResources.resourceDefaultModel);
@@ -47,7 +44,7 @@ public class BladeModelManager {
             .maximumSize(256)
             .build(CacheLoader.asyncReloading(new CacheLoader<>() {
                 @Override
-                public WavefrontObject load(ResourceLocation key) {
+                public WavefrontObject load(Identifier key) {
                     try {
                         return new WavefrontObject(key);
                     } catch (Exception e) {
@@ -59,7 +56,7 @@ public class BladeModelManager {
             }, Executors.newFixedThreadPool(2)));
     }
     
-    public WavefrontObject getModel(@Nullable ResourceLocation loc) {
+    public WavefrontObject getModel(@Nullable Identifier loc) {
         if (loc != null) {
             try {
                 return cache.get(loc);

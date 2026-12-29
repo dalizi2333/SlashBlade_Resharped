@@ -1,13 +1,11 @@
 {
   "type": "minecraft:blasting",
   "category": "misc",
-  "ingredient": {
-    "item": "slashblade:proudsoul_crystal"
-  },
+  "ingredient": "slashblade:proudsoul_crystal",
   "result": {
-       "count": 1,
-       "id": "slashblade:proudsoul_trapezohedron"
-   },
+    "count": 1,
+    "id": "slashblade:proudsoul_trapezohedron"
+  },
   "experience": 0.1,
   "cookingtime": 400
 }

@@ -8,6 +8,11 @@ public class ItemProudSoul extends Item {
         super(properties);
     }
     
+    /** Material-specific cap, independent of enchantability. */
+    public int refineLimit(ItemStack stack) {
+        return 10;
+    }
+
     @Override
     public boolean isFoil(ItemStack item) {
         return true;

@@ -11,7 +11,7 @@ import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.slasharts.*;
 import mods.flammpfeil.slashblade.util.*;
 import net.minecraft.core.Registry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -624,7 +624,7 @@ public class ComboStateRegistry {
                 entityIn.setDeltaMovement(motion.x, 0.6f, motion.z);
                 
                 entityIn.setOnGround(false);
-                entityIn.hasImpulse = true;
+                entityIn.needsSync = true;
             })
             .rotationKeyframe(0, 90)
             .rotationKeyframe(1, 180)
@@ -755,7 +755,7 @@ public class ComboStateRegistry {
                 }
                 
                 //疾走居合减少3的攻击距离
-                AttributeModifier rsr = new AttributeModifier(ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID, "rapid_slash_reach"), -3,
+                AttributeModifier rsr = new AttributeModifier(Identifier.fromNamespaceAndPath(SlashBlade.MODID, "rapid_slash_reach"), -3,
                     AttributeModifier.Operation.ADD_VALUE);
                 AttributeInstance mai = e.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
                 if (mai != null) {
@@ -844,7 +844,7 @@ public class ComboStateRegistry {
             .nextOfTimeout(entity -> SlashBlade.prefix("rising_star_end")).clickAction((entityIn) -> {
                 entityIn.setDeltaMovement(0, 0.6, 0);
                 entityIn.setOnGround(false);
-                entityIn.hasImpulse = true;
+                entityIn.needsSync = true;
                 AttackManager.doSlash(entityIn, -57, Vec3.ZERO, false, false, 0.6f, KnockBacks.toss);
             })
             .addTickAction(ComboState.TimeLineTickAction.getBuilder()
@@ -864,7 +864,7 @@ public class ComboStateRegistry {
                         yMotion = 0.6;
                         
                         entityIn.setOnGround(false);
-                        entityIn.hasImpulse = true;
+                        entityIn.needsSync = true;
                     }
                     
                     entityIn.setDeltaMovement(0, yMotion, 0);

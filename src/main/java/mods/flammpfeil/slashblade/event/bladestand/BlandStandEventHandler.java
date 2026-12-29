@@ -18,7 +18,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -42,12 +42,12 @@ import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
-@EventBusSubscriber(modid = SlashBlade.MODID)
+@EventBusSubscriber(modid = SlashBlade.AIC_ID)
 public class BlandStandEventHandler {
     @SubscribeEvent
     public static void eventKoseki(SlashBladeEvent.BladeStandAttackEvent event) {
         Registry<SlashBladeDefinition> slashBladeDefinitionRegistry = SlashBlade.getSlashBladeDefinitionRegistry(event.getBladeStand().level());
-        SlashBladeDefinition slashBladeDefinition = slashBladeDefinitionRegistry.get(SlashBladeBuiltInRegistry.KOSEKI);
+        SlashBladeDefinition slashBladeDefinition = slashBladeDefinitionRegistry.getValue(SlashBladeBuiltInRegistry.KOSEKI);
         if (slashBladeDefinition == null) {
             return;
         }
@@ -84,7 +84,7 @@ public class BlandStandEventHandler {
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         if (tag.contains("SpecialEffectType")) {
             var bladeStand = event.getBladeStand();
-            ResourceLocation SEKey = ResourceLocation.tryParse(tag.getString("SpecialEffectType"));
+            Identifier SEKey = Identifier.tryParse(tag.getStringOr("SpecialEffectType", ""));
             if (SEKey == null) {
                 return;
             }
@@ -135,7 +135,7 @@ public class BlandStandEventHandler {
             return;
         }
         
-        ResourceLocation SAKey = ResourceLocation.tryParse(tag.getString("SpecialAttackType"));
+        Identifier SAKey = Identifier.tryParse(tag.getStringOr("SpecialAttackType", ""));
         if (SAKey == null) {
             return;
         }
@@ -211,7 +211,7 @@ public class BlandStandEventHandler {
                 continue;
             }
             
-            var specialEffect = SpecialEffectsRegistry.REGISTRY.get(se);
+            var specialEffect = SpecialEffectsRegistry.REGISTRY.getValue(se);
             
             if (specialEffect == null) {
                 return;
@@ -286,7 +286,7 @@ public class BlandStandEventHandler {
         
         var state = event.getSlashBladeState();
         var bladeStand = event.getBladeStand();
-        ResourceLocation SA = state.getSlashArtsKey();
+        Identifier SA = state.getSlashArtsKey();
         if (!SA.equals(SlashArtsRegistry.NONE.getId())) {
             
             PreCopySpecialAttackFromBladeEvent pe = new PreCopySpecialAttackFromBladeEvent(

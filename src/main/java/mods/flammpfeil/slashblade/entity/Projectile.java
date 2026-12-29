@@ -35,7 +35,7 @@ public abstract class Projectile extends net.minecraft.world.entity.projectile.P
                 this.setOwner(tmp);
             }
         } else {
-            this.setOwner(null);
+            this.setOwner((net.minecraft.world.entity.Entity) null);
         }
         
         return super.getOwner();

@@ -4,7 +4,7 @@ import jp.nyatla.nymmd.MmdException;
 import jp.nyatla.nymmd.MmdVmdMotion_BasicClass;
 import jp.nyatla.nymmd.types.MotionData;
 import mods.flammpfeil.slashblade.SlashBlade;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforgespi.language.IModFileInfo;
 
@@ -12,8 +12,6 @@ import javax.annotation.Nullable;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
@@ -36,7 +34,7 @@ public class RootMotionManager {
     /**
      * 默认玩家全身动画 VMD 资源位置（当 {@link RootMotionSettings#motionLoc()} 未显式指定时使用）。
      */
-    public static final ResourceLocation DEFAULT_PLAYER_MOTION = SlashBlade.prefix("model/pa/player_motion.vmd");
+    public static final Identifier DEFAULT_PLAYER_MOTION = SlashBlade.prefix("model/pa/player_motion.vmd");
     
     private static final class SingletonHolder {
         private static final RootMotionManager INSTANCE = new RootMotionManager();
@@ -54,13 +52,13 @@ public class RootMotionManager {
     /**
      * 按 VMD 资源位置缓存的骨骼位移轨道映射表：{@code vmdLocation -> (boneName -> RootMotionTrack)}。
      */
-    protected final Map<ResourceLocation, Map<String, RootMotionTrack>> vmdTrackCache = new ConcurrentHashMap<>();
+    protected final Map<Identifier, Map<String, RootMotionTrack>> vmdTrackCache = new ConcurrentHashMap<>();
     
     /**
      * 可选的优先资源输入流打开器（客户端可注入 {@code ResourceManager} 以支持外部资源包覆盖）。
      */
     @Nullable
-    protected volatile Function<ResourceLocation, InputStream> overrideStreamOpener = null;
+    protected volatile Function<Identifier, InputStream> overrideStreamOpener = null;
     
     /**
      * 构造管理器实例。
@@ -73,7 +71,7 @@ public class RootMotionManager {
      *
      * @param opener 输入流提供函数；无覆盖资源时可返回 {@code null}
      */
-    public void setOverrideStreamOpener(@Nullable Function<ResourceLocation, InputStream> opener) {
+    public void setOverrideStreamOpener(@Nullable Function<Identifier, InputStream> opener) {
         this.overrideStreamOpener = opener;
         this.reload();
     }
@@ -92,7 +90,7 @@ public class RootMotionManager {
      * @return 对应的 {@link RootMotionTrack}；若资源不存在或不含目标骨骼则返回 {@link RootMotionTrack#EMPTY}
      */
     public RootMotionTrack getTrack(RootMotionSettings settings) {
-        ResourceLocation loc = settings.motionLoc() != null ? settings.motionLoc() : DEFAULT_PLAYER_MOTION;
+        Identifier loc = settings.motionLoc() != null ? settings.motionLoc() : DEFAULT_PLAYER_MOTION;
         return this.getTrack(loc, settings.boneName());
     }
     
@@ -103,7 +101,7 @@ public class RootMotionManager {
      * @param boneName 骨骼名称（如 {@code "body"}）
      * @return 对应的 {@link RootMotionTrack}；未命中时返回 {@link RootMotionTrack#EMPTY}
      */
-    public RootMotionTrack getTrack(ResourceLocation vmdLoc, String boneName) {
+    public RootMotionTrack getTrack(Identifier vmdLoc, String boneName) {
         Map<String, RootMotionTrack> boneMap = this.vmdTrackCache.computeIfAbsent(vmdLoc, this::loadVmdTracks);
         return boneMap.getOrDefault(boneName, RootMotionTrack.EMPTY);
     }
@@ -114,7 +112,7 @@ public class RootMotionManager {
      * @param vmdLoc VMD 资源位置
      * @return 不可变的 {@code boneName -> RootMotionTrack} 映射表
      */
-    protected Map<String, RootMotionTrack> loadVmdTracks(ResourceLocation vmdLoc) {
+    protected Map<String, RootMotionTrack> loadVmdTracks(Identifier vmdLoc) {
         try (InputStream stream = this.openAssetStream(vmdLoc)) {
             if (stream == null) {
                 SlashBlade.LOGGER.warn("Root motion VMD resource not found: {}", vmdLoc);
@@ -147,8 +145,8 @@ public class RootMotionManager {
      * @throws IOException IO 读取异常
      */
     @Nullable
-    protected InputStream openAssetStream(ResourceLocation loc) throws IOException {
-        Function<ResourceLocation, InputStream> opener = this.overrideStreamOpener;
+    protected InputStream openAssetStream(Identifier loc) throws IOException {
+        Function<Identifier, InputStream> opener = this.overrideStreamOpener;
         if (opener != null) {
             InputStream overridden = opener.apply(loc);
             if (overridden != null) {
@@ -159,18 +157,14 @@ public class RootMotionManager {
         String relPath = "assets/" + loc.getNamespace() + "/" + loc.getPath();
         ModList modList = ModList.get();
         if (modList != null) {
-            IModFileInfo directInfo = modList.getModFileById(loc.getNamespace());
+            IModFileInfo directInfo = modList.getModFileById(loc.getNamespace().equals(SlashBlade.MODID) ? SlashBlade.AIC_ID : loc.getNamespace());
             if (directInfo != null) {
-                Path candidate = directInfo.getFile().findResource(relPath);
-                if (Files.isRegularFile(candidate)) {
-                    return new BufferedInputStream(Files.newInputStream(candidate));
-                }
+                var candidate = directInfo.getFile().getContents().get(relPath);
+                if (candidate != null) return new BufferedInputStream(candidate.open());
             }
             for (IModFileInfo fileInfo : modList.getModFiles()) {
-                Path candidate = fileInfo.getFile().findResource(relPath);
-                if (Files.isRegularFile(candidate)) {
-                    return new BufferedInputStream(Files.newInputStream(candidate));
-                }
+                var candidate = fileInfo.getFile().getContents().get(relPath);
+                if (candidate != null) return new BufferedInputStream(candidate.open());
             }
         }
         

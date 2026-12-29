@@ -2,11 +2,11 @@ package mods.flammpfeil.slashblade.registry.specialeffects;
 
 import mods.flammpfeil.slashblade.SlashBlade;
 import mods.flammpfeil.slashblade.registry.SpecialEffectsRegistry;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
@@ -53,8 +53,8 @@ public class SpecialEffect {
         return se.isEffective(user);
     }
     
-    public static boolean isEffective(ResourceLocation id, Entity user) {
-        SpecialEffect specialEffect = SpecialEffectsRegistry.REGISTRY.get(id);
+    public static boolean isEffective(Identifier id, Entity user) {
+        SpecialEffect specialEffect = SpecialEffectsRegistry.REGISTRY.getValue(id);
         if (specialEffect == null) {
             throw new NullPointerException("SpecialEffect with id " + id + " not found!");
         }
@@ -70,27 +70,27 @@ public class SpecialEffect {
     }
     
     /**
-     * Use {@link SpecialEffect#isEffective(ResourceLocation, Entity)} instead
+     * Use {@link SpecialEffect#isEffective(Identifier, Entity)} instead
      */
     @Deprecated
-    public static boolean isEffective(ResourceLocation id, int level) {
-        SpecialEffect specialEffect = SpecialEffectsRegistry.REGISTRY.get(id);
+    public static boolean isEffective(Identifier id, int level) {
+        SpecialEffect specialEffect = SpecialEffectsRegistry.REGISTRY.getValue(id);
         if (specialEffect == null) {
             throw new NullPointerException("SpecialEffect with id " + id + " not found!");
         }
         return specialEffect.getRequestLevel() <= level;
     }
     
-    public static Component getDescription(ResourceLocation id) {
-        SpecialEffect specialEffect = SpecialEffectsRegistry.REGISTRY.get(id);
+    public static Component getDescription(Identifier id) {
+        SpecialEffect specialEffect = SpecialEffectsRegistry.REGISTRY.getValue(id);
         if (specialEffect == null) {
             throw new NullPointerException("SpecialEffect with id " + id + " hasn't registered!");
         }
         return specialEffect.getDescription();
     }
     
-    public static int getRequestLevel(ResourceLocation id) {
-        SpecialEffect specialEffect = SpecialEffectsRegistry.REGISTRY.get(id);
+    public static int getRequestLevel(Identifier id) {
+        SpecialEffect specialEffect = SpecialEffectsRegistry.REGISTRY.getValue(id);
         if (specialEffect == null) {
             throw new NullPointerException("SpecialEffect with id " + id + " hasn't registered!");
         }
@@ -103,7 +103,7 @@ public class SpecialEffect {
     
     @Override
     public String toString() {
-        ResourceLocation specialEffect = SpecialEffectsRegistry.REGISTRY.getKey(this);
+        Identifier specialEffect = SpecialEffectsRegistry.REGISTRY.getKey(this);
         if (specialEffect == null) {
             throw new NullPointerException("SpecialEffect " + super.toString() + " hasn't registered!");
         }

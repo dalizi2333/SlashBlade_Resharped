@@ -1,10 +1,8 @@
 {
   "type": "slashblade:slashblade_smithing",
-  "addition": {
-    "tag": "c:ingots/netherite"
-  },
+  "addition": "#c:ingots/netherite",
   "base": {
-    "type": "slashblade:blade",
+    "neoforge:ingredient_type": "slashblade:blade",
     "items": [
       "slashblade:slashblade"
     ],
@@ -13,7 +11,5 @@
     }
   },
   "blade": "slashblade:rodai_netherite",
-  "template": {
-    "item": "minecraft:netherite_upgrade_smithing_template"
-  }
+  "template": "minecraft:netherite_upgrade_smithing_template"
 }

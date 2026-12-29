@@ -22,7 +22,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -99,58 +99,58 @@ public interface ISlashBladeState {
         }
         this.setNonEmpty();
         // action state
-        this.setLastActionTime(tag.getLong("lastActionTime"));
-        this.setTargetEntityId(tag.getInt("TargetEntity"));
-        this.setOnClick(tag.getBoolean("_onClick"));
-        this.setFallDecreaseRate(tag.getFloat("fallDecreaseRate"));
-        this.setAttackAmplifier(tag.getFloat("AttackAmplifier"));
-        this.setComboSeq(ResourceLocation.parse(tag.getString("currentCombo")));
-        this.setDamage(tag.getInt("Damage"));
-        this.setMaxDamage(tag.getInt("maxDamage"));
-        this.setProudSoulCount(tag.getInt("proudSoul"));
-        this.setBroken(tag.getBoolean("isBroken"));
+        this.setLastActionTime(tag.getLongOr("lastActionTime", 0L));
+        this.setTargetEntityId(tag.getIntOr("TargetEntity", 0));
+        this.setOnClick(tag.getBooleanOr("_onClick", false));
+        this.setFallDecreaseRate(tag.getFloatOr("fallDecreaseRate", 0.0F));
+        this.setAttackAmplifier(tag.getFloatOr("AttackAmplifier", 0.0F));
+        this.setComboSeq(Identifier.parse(tag.getStringOr("currentCombo", "")));
+        this.setDamage(tag.getIntOr("Damage", 0));
+        this.setMaxDamage(tag.getIntOr("maxDamage", 0));
+        this.setProudSoulCount(tag.getIntOr("proudSoul", 0));
+        this.setBroken(tag.getBooleanOr("isBroken", false));
         
         // passive state
-        this.setSealed(tag.getBoolean("isSealed"));
+        this.setSealed(tag.getBooleanOr("isSealed", false));
         
-        this.setBaseAttackModifier(tag.getFloat("baseAttackModifier"));
+        this.setBaseAttackModifier(tag.getFloatOr("baseAttackModifier", 0.0F));
         
-        this.setKillCount(tag.getInt("killCount"));
-        this.setRefine(tag.getInt("RepairCounter"));
+        this.setKillCount(tag.getIntOr("killCount", 0));
+        this.setRefine(tag.getIntOr("RepairCounter", 0));
         
         // performance setting
         
-        this.setSlashArtsKey(ResourceLocation.parse(tag.getString("SpecialAttackType")));
-        this.setDefaultBewitched(tag.getBoolean("isDefaultBewitched"));
-        this.setDestructable(tag.getBoolean("destructable"));
+        this.setSlashArtsKey(Identifier.parse(tag.getStringOr("SpecialAttackType", "")));
+        this.setDefaultBewitched(tag.getBooleanOr("isDefaultBewitched", false));
+        this.setDestructable(tag.getBooleanOr("destructable", false));
         
-        this.setTranslationKey(tag.getString("translationKey"));
+        this.setTranslationKey(tag.getStringOr("translationKey", ""));
         
         // render info
         this.setCarryType(
-            EnumSetConverter.fromOrdinal(CarryType.values(), tag.getByte("StandbyRenderType"), CarryType.PSO2));
-        this.setColorCode(tag.getInt("SummonedSwordColor"));
-        this.setEffectColorInverse(tag.getBoolean("SummonedSwordColorInverse"));
+            EnumSetConverter.fromOrdinal(CarryType.values(), tag.getByteOr("StandbyRenderType", (byte) 0), CarryType.PSO2));
+        this.setColorCode(tag.getIntOr("SummonedSwordColor", 0));
+        this.setEffectColorInverse(tag.getBooleanOr("SummonedSwordColorInverse", false));
         this.setAdjust(NBTHelper.getVector3d(tag, "adjustXYZ"));
         if (tag.contains("firstPersonOffsetXYZ")) {
             this.setFirstPersonOffset(NBTHelper.getVector3d(tag, "firstPersonOffsetXYZ"));
         }
         
         if (tag.contains("TextureName")) {
-            this.setTexture(ResourceLocation.tryParse(tag.getString("TextureName")));
+            this.setTexture(Identifier.tryParse(tag.getStringOr("TextureName", "")));
         } else {
             this.setTexture(null);
         }
         
         if (tag.contains("ModelName")) {
-            this.setModel(ResourceLocation.tryParse(tag.getString("ModelName")));
+            this.setModel(Identifier.tryParse(tag.getStringOr("ModelName", "")));
         } else {
             this.setModel(null);
         }
         
-        this.setComboRoot(ResourceLocation.parse(tag.getString("ComboRoot")));
+        this.setComboRoot(Identifier.parse(tag.getStringOr("ComboRoot", "")));
         if (tag.contains("SpecialEffects")) {
-            ListTag list = tag.getList("SpecialEffects", 8);
+            ListTag list = tag.getListOrEmpty("SpecialEffects");
             this.setSpecialEffects(list);
         }
     }
@@ -181,9 +181,9 @@ public interface ISlashBladeState {
     
     void setAttackAmplifier(float attackAmplifier);
     
-    ResourceLocation getComboSeq();
+    Identifier getComboSeq();
     
-    void setComboSeq(ResourceLocation comboSeq);
+    void setComboSeq(Identifier comboSeq);
     
     boolean isBroken();
     
@@ -210,8 +210,8 @@ public interface ISlashBladeState {
     void setRefine(int refine);
     
     default SlashArts getSlashArts() {
-        ResourceLocation key = getSlashArtsKey();
-        SlashArts result = SlashArtsRegistry.REGISTRY.containsKey(key) ? SlashArtsRegistry.REGISTRY.get(key)
+        Identifier key = getSlashArtsKey();
+        SlashArts result = SlashArtsRegistry.REGISTRY.containsKey(key) ? SlashArtsRegistry.REGISTRY.getValue(key)
             : SlashArtsRegistry.JUDGEMENT_CUT.get();
         
         if (SlashArtsRegistry.NONE.getId().equals(key)) {
@@ -221,9 +221,9 @@ public interface ISlashBladeState {
         return result != null ? result : SlashArtsRegistry.JUDGEMENT_CUT.get();
     }
     
-    void setSlashArtsKey(@Nullable ResourceLocation slashArts);
+    void setSlashArtsKey(@Nullable Identifier slashArts);
     
-    ResourceLocation getSlashArtsKey();
+    Identifier getSlashArtsKey();
     
     boolean isDefaultBewitched();
     
@@ -272,13 +272,13 @@ public interface ISlashBladeState {
     default void setFirstPersonOffset(Vec3 firstPersonOffset) {
     }
     
-    Optional<ResourceLocation> getTexture();
+    Optional<Identifier> getTexture();
     
-    void setTexture(@Nullable ResourceLocation texture);
+    void setTexture(@Nullable Identifier texture);
     
-    Optional<ResourceLocation> getModel();
+    Optional<Identifier> getModel();
     
-    void setModel(@Nullable ResourceLocation model);
+    void setModel(@Nullable Identifier model);
     
     int getTargetEntityId();
     
@@ -324,9 +324,9 @@ public interface ISlashBladeState {
     }
     
     @Nullable
-    default ResourceLocation progressCombo(LivingEntity user, boolean isVirtual) {
-        ResourceLocation currentloc = resolvCurrentComboState(user);
-        ComboState current = ComboStateRegistry.REGISTRY.get(currentloc);
+    default Identifier progressCombo(LivingEntity user, boolean isVirtual) {
+        Identifier currentloc = resolvCurrentComboState(user);
+        ComboState current = ComboStateRegistry.REGISTRY.getValue(currentloc);
         
         if (current == null) {
             return ComboStateRegistry.NONE.getId();
@@ -334,19 +334,19 @@ public interface ISlashBladeState {
         
         SlashBladeEvent.NextComboEvent event = new SlashBladeEvent.NextComboEvent(user.getMainHandItem(), this, user, current.getNext(user));
         NeoForge.EVENT_BUS.post(event);
-        ResourceLocation next = event.getNextCombo();
+        Identifier next = event.getNextCombo();
         if (!next.equals(ComboStateRegistry.NONE.getId()) && next.equals(currentloc)) {
             return ComboStateRegistry.NONE.getId();
         }
         
-        ComboState comboRoot = ComboStateRegistry.REGISTRY.get(getComboRoot());
-        ResourceLocation rootNext = null;
+        ComboState comboRoot = ComboStateRegistry.REGISTRY.getValue(getComboRoot());
+        Identifier rootNext = null;
         if (comboRoot != null) {
             rootNext = comboRoot.getNext(user);
         }
-        ComboState nextCS = ComboStateRegistry.REGISTRY.get(next);
-        ComboState rootNextCS = ComboStateRegistry.REGISTRY.get(rootNext);
-        ResourceLocation resolved = null;
+        ComboState nextCS = ComboStateRegistry.REGISTRY.getValue(next);
+        ComboState rootNextCS = ComboStateRegistry.REGISTRY.getValue(rootNext);
+        Identifier resolved = null;
         if (rootNextCS != null) {
             if (nextCS != null) {
                 resolved = nextCS.getPriority() <= rootNextCS.getPriority() ? next : rootNext;
@@ -361,7 +361,7 @@ public interface ISlashBladeState {
     }
     
     @Nullable
-    default ResourceLocation progressCombo(LivingEntity user) {
+    default Identifier progressCombo(LivingEntity user) {
         return progressCombo(user, false);
     }
     
@@ -375,16 +375,16 @@ public interface ISlashBladeState {
         if (this.isBroken() || this.isSealed()) {
             return false;
         }
-        ComboState comboRoot = ComboStateRegistry.REGISTRY.get(this.getComboRoot());
+        ComboState comboRoot = ComboStateRegistry.REGISTRY.getValue(this.getComboRoot());
         if (comboRoot != null && comboRoot.isLeftClickCombo()) {
             return true;
         }
-        ComboState current = ComboStateRegistry.REGISTRY.get(this.resolvCurrentComboState(user));
+        ComboState current = ComboStateRegistry.REGISTRY.getValue(this.resolvCurrentComboState(user));
         return current != null && current.isLeftClickCombo();
     }
     
     @Nullable
-    default ResourceLocation doChargeAction(LivingEntity user, int elapsed) {
+    default Identifier doChargeAction(LivingEntity user, int elapsed) {
         if (elapsed <= 2) {
             return ComboStateRegistry.NONE.getId();
         }
@@ -393,9 +393,9 @@ public interface ISlashBladeState {
             return ComboStateRegistry.NONE.getId();
         }
         
-        Map.Entry<Integer, ResourceLocation> currentloc = resolvCurrentComboStateTicks(user);
+        Map.Entry<Integer, Identifier> currentloc = resolvCurrentComboStateTicks(user);
         
-        ComboState current = ComboStateRegistry.REGISTRY.get(currentloc.getValue());
+        ComboState current = ComboStateRegistry.REGISTRY.getValue(currentloc.getValue());
         if (current == null) {
             return ComboStateRegistry.NONE.getId();
         }
@@ -426,7 +426,7 @@ public interface ISlashBladeState {
             }
         }
         
-        ResourceLocation csloc = null;
+        Identifier csloc = null;
         if (type != null) {
             csloc = this.getSlashArts().doArts(type, user);
         }
@@ -439,7 +439,7 @@ public interface ISlashBladeState {
         }
         
         csloc = event.getComboState();
-        ComboState cs = ComboStateRegistry.REGISTRY.get(csloc);
+        ComboState cs = ComboStateRegistry.REGISTRY.getValue(csloc);
         
         if (!ComboStateRegistry.NONE.getId().equals(csloc) && !currentloc.getValue().equals(csloc)) {
             
@@ -456,40 +456,40 @@ public interface ISlashBladeState {
         return csloc;
     }
     
-    default void updateComboSeq(LivingEntity entity, @Nullable ResourceLocation loc) {
+    default void updateComboSeq(LivingEntity entity, @Nullable Identifier loc) {
         if (!applyComboSeq(entity, loc, entity.level().getGameTime())) {
             return;
         }
-        ComboState cs = ComboStateRegistry.REGISTRY.get(this.getComboSeq());
+        ComboState cs = ComboStateRegistry.REGISTRY.getValue(this.getComboSeq());
         if (cs != null) {
             cs.clickAction(entity);
         }
     }
     
-    default void synchronizeComboSeq(LivingEntity entity, ResourceLocation loc) {
+    default void synchronizeComboSeq(LivingEntity entity, Identifier loc) {
         applyComboSeq(entity, loc, this.getLastActionTime());
     }
     
-    default ResourceLocation resolvCurrentComboState(LivingEntity user) {
+    default Identifier resolvCurrentComboState(LivingEntity user) {
         if (!(user.getMainHandItem().getItem() instanceof ItemSlashBlade)) {
             return ComboStateRegistry.NONE.getId();
         }
         return resolvCurrentComboStateTicks(user).getValue();
     }
     
-    default Map.Entry<Integer, ResourceLocation> peekCurrentComboStateTicks(LivingEntity user) {
+    default Map.Entry<Integer, Identifier> peekCurrentComboStateTicks(LivingEntity user) {
         return resolveCurrentComboStateTicks(user, false);
     }
     
-    default Map.Entry<Integer, ResourceLocation> resolvCurrentComboStateTicks(LivingEntity user) {
+    default Map.Entry<Integer, Identifier> resolvCurrentComboStateTicks(LivingEntity user) {
         return resolveCurrentComboStateTicks(user, true);
     }
     
-    private Map.Entry<Integer, ResourceLocation> resolveCurrentComboStateTicks(LivingEntity user, boolean updateState) {
-        ResourceLocation current = ComboStateRegistry.REGISTRY.containsKey(getComboSeq()) ? getComboSeq()
+    private Map.Entry<Integer, Identifier> resolveCurrentComboStateTicks(LivingEntity user, boolean updateState) {
+        Identifier current = ComboStateRegistry.REGISTRY.containsKey(getComboSeq()) ? getComboSeq()
             : ComboStateRegistry.NONE.getId();
-        ComboState currentCS = ComboStateRegistry.REGISTRY.get(current) != null
-            ? ComboStateRegistry.REGISTRY.get(current)
+        ComboState currentCS = ComboStateRegistry.REGISTRY.getValue(current) != null
+            ? ComboStateRegistry.REGISTRY.getValue(current)
             : ComboStateRegistry.NONE.get();
         int time = (int) TimeValueHelper.getMSecFromTicks(getElapsedTime(user));
         
@@ -505,7 +505,7 @@ public interface ISlashBladeState {
                 } else {
                     current = currentCS.getNextOfTimeout(user);
                 }
-                currentCS = ComboStateRegistry.REGISTRY.get(current);
+                currentCS = ComboStateRegistry.REGISTRY.getValue(current);
                 if (currentCS == null) {
                     current = ComboStateRegistry.NONE.getId();
                     currentCS = ComboStateRegistry.NONE.get();
@@ -517,8 +517,8 @@ public interface ISlashBladeState {
         return new AbstractMap.SimpleImmutableEntry<>(ticks, current);
     }
     
-    private boolean applyComboSeq(LivingEntity entity, @Nullable ResourceLocation loc, long actionTime) {
-        if (loc == null || entity.level().isClientSide) {
+    private boolean applyComboSeq(LivingEntity entity, @Nullable Identifier loc, long actionTime) {
+        if (loc == null || entity.level().isClientSide()) {
             return false;
         }
         BladeMotionEvent event = new BladeMotionEvent(entity, loc, actionTime);
@@ -535,9 +535,9 @@ public interface ISlashBladeState {
         return true;
     }
     
-    ResourceLocation getComboRoot();
+    Identifier getComboRoot();
     
-    void setComboRoot(ResourceLocation resourceLocation);
+    void setComboRoot(Identifier resourceLocation);
     
     int getDamage();
     
@@ -547,15 +547,15 @@ public interface ISlashBladeState {
     
     void setMaxDamage(int damage);
     
-    Collection<ResourceLocation> getSpecialEffects();
+    Collection<Identifier> getSpecialEffects();
     
     void setSpecialEffects(ListTag list);
     
-    boolean addSpecialEffect(ResourceLocation se);
+    boolean addSpecialEffect(Identifier se);
     
-    boolean removeSpecialEffect(ResourceLocation se);
+    boolean removeSpecialEffect(Identifier se);
     
-    boolean hasSpecialEffect(ResourceLocation se);
+    boolean hasSpecialEffect(Identifier se);
     
     boolean isEmpty();
     

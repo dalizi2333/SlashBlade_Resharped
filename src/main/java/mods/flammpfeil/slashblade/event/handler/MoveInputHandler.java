@@ -11,44 +11,42 @@ import mods.flammpfeil.slashblade.util.InputCommand;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.EnumSet;
 
-@EventBusSubscriber(modid = SlashBlade.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = SlashBlade.AIC_ID, value = Dist.CLIENT)
 public class MoveInputHandler {
     
     public static boolean checkFlag(int data, int flags) {
         return (data & flags) == flags;
     }
     
-    @OnlyIn(Dist.CLIENT)
     public static EnumSet<InputCommand> collectRawCommands(LocalPlayer player) {
         EnumSet<InputCommand> commands = EnumSet.noneOf(InputCommand.class);
         
-        if (player.input.up) {
+        if (player.input.keyPresses.forward()) {
             commands.add(InputCommand.FORWARD);
         }
-        if (player.input.down) {
+        if (player.input.keyPresses.backward()) {
             commands.add(InputCommand.BACK);
         }
-        if (player.input.left) {
+        if (player.input.keyPresses.left()) {
             commands.add(InputCommand.LEFT);
         }
-        if (player.input.right) {
+        if (player.input.keyPresses.right()) {
             commands.add(InputCommand.RIGHT);
         }
         
-        if (player.input.shiftKeyDown) {
+        if (player.input.keyPresses.shift()) {
             commands.add(InputCommand.SNEAK);
         }
         
-        if (player.input.jumping) {
+        if (player.input.keyPresses.jump()) {
             commands.add(InputCommand.JUMP);
         }
         
@@ -71,7 +69,6 @@ public class MoveInputHandler {
         return commands;
     }
     
-    @OnlyIn(Dist.CLIENT)
     @SubscribeEvent()
     public static void onPlayerPostTick(ClientTickEvent.Post event) {
         LocalPlayer player = Minecraft.getInstance().player;
@@ -104,7 +101,7 @@ public class MoveInputHandler {
             state.getCommands().clear();
             state.getCommands().addAll(commands);
             
-            PacketDistributor.sendToServer(new MoveCommandMessage(commands));
+            ClientPacketDistributor.sendToServer(new MoveCommandMessage(commands));
         }
     }
 }

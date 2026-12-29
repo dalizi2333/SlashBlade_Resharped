@@ -4,7 +4,7 @@
   "category": "equipment",
   "key": {
     "B": {
-      "type": "slashblade:blade",
+      "neoforge:ingredient_type": "slashblade:blade",
       "items": [
         "slashblade:slashblade"
       ],
@@ -13,9 +13,7 @@
         "refine": 20
       }
     },
-    "S": {
-      "item": "slashblade:proudsoul_sphere"
-    }
+    "S": "slashblade:proudsoul_sphere"
   },
   "pattern": [
     "SSS",
@@ -23,7 +21,6 @@
     "SSS"
   ],
   "result": {
-    "count": 1,
     "id": "slashblade:slashblade"
   }
 }

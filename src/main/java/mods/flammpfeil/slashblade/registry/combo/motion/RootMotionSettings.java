@@ -1,6 +1,6 @@
 package mods.flammpfeil.slashblade.registry.combo.motion;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 
@@ -26,7 +26,7 @@ import javax.annotation.Nullable;
  */
 public record RootMotionSettings(
     boolean enabled,
-    @Nullable ResourceLocation motionLoc,
+    @Nullable Identifier motionLoc,
     String boneName,
     double startFrame,
     double endFrame,
@@ -44,7 +44,7 @@ public record RootMotionSettings(
      */
     public RootMotionSettings(
         boolean enabled,
-        @Nullable ResourceLocation motionLoc,
+        @Nullable Identifier motionLoc,
         String boneName,
         double startFrame,
         double endFrame,
@@ -78,7 +78,7 @@ public record RootMotionSettings(
      */
     public RootMotionSettings(
         boolean enabled,
-        @Nullable ResourceLocation motionLoc,
+        @Nullable Identifier motionLoc,
         String boneName,
         double startFrame,
         double endFrame,
@@ -207,7 +207,7 @@ public record RootMotionSettings(
     public static class Builder {
         protected boolean enabled = true;
         @Nullable
-        protected ResourceLocation motionLoc = null;
+        protected Identifier motionLoc = null;
         protected String boneName = DEFAULT_BONE_NAME;
         protected double startFrame = -1.0D;
         protected double endFrame = -1.0D;
@@ -247,7 +247,7 @@ public record RootMotionSettings(
          * @param motionLoc VMD 资源位置，{@code null} 表示使用默认玩家动画资源
          * @return 构建器自身
          */
-        public Builder motionLoc(@Nullable ResourceLocation motionLoc) {
+        public Builder motionLoc(@Nullable Identifier motionLoc) {
             this.motionLoc = motionLoc;
             return this;
         }

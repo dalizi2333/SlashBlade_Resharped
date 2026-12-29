@@ -11,7 +11,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
 
-@EventBusSubscriber(modid = SlashBlade.MODID)
+@EventBusSubscriber(modid = SlashBlade.AIC_ID)
 public class RegistryHandler {
 
     @SubscribeEvent

@@ -10,12 +10,10 @@ import mods.flammpfeil.slashblade.util.InputCommand;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.EnumSet;
 
@@ -27,7 +25,6 @@ import java.util.EnumSet;
  *     <li>拦截左键对方块的挖掘触发，统一通过 {@link LeftClickComboMessage} 向服务端派发 {@link InputCommand#L_CLICK} 连招脉冲。</li>
  * </ul>
  */
-@OnlyIn(Dist.CLIENT)
 public final class LeftClickInputHandler {
     private static final LeftClickInputHandler INSTANCE = new LeftClickInputHandler();
     
@@ -65,7 +62,7 @@ public final class LeftClickInputHandler {
         if (mc.screen != null) {
             return;
         }
-        if (mc.options.keyAttack.isActiveAndMatches(InputConstants.getKey(event.getKey(), event.getScanCode()))) {
+        if (mc.options.keyAttack.isActiveAndMatches(InputConstants.getKey(event.getKeyEvent()))) {
             trySendLeftClickCombo(mc);
         }
     }
@@ -110,6 +107,6 @@ public final class LeftClickInputHandler {
             return;
         }
         EnumSet<InputCommand> commands = MoveInputHandler.collectRawCommands(player);
-        PacketDistributor.sendToServer(new LeftClickComboMessage(commands));
+        ClientPacketDistributor.sendToServer(new LeftClickComboMessage(commands));
     }
 }

@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -24,7 +24,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerFlyableFallEvent;
 
-@EventBusSubscriber(modid = SlashBlade.MODID)
+@EventBusSubscriber(modid = SlashBlade.AIC_ID)
 public class FallHandler {
     @SubscribeEvent
     public static void onFall(LivingFallEvent event) {
@@ -40,9 +40,9 @@ public class FallHandler {
         BladeStateAccess.of(user.getMainHandItem()).ifPresent((state) -> {
             state.setFallDecreaseRate(0);
             
-            ResourceLocation comboSeq = state.getComboSeq();
+            Identifier comboSeq = state.getComboSeq();
             ComboState combo = comboSeq != null && ComboStateRegistry.REGISTRY.containsKey(comboSeq)
-                ? ComboStateRegistry.REGISTRY.get(comboSeq)
+                ? ComboStateRegistry.REGISTRY.getValue(comboSeq)
                 : ComboStateRegistry.NONE.get();
             if (combo != null && combo.isAerial()) {
                 state.synchronizeComboSeq(user, combo.getNextOfTimeout(user));

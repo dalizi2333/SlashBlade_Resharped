@@ -1,9 +1,7 @@
 package mods.flammpfeil.slashblade.compat.playerAnim;
 
-import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
-import dev.kosmx.playerAnim.api.TransformType;
-import dev.kosmx.playerAnim.core.util.Vec3f;
+import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
+import org.joml.Quaternionf;
 import jp.nyatla.nymmd.MmdException;
 import jp.nyatla.nymmd.MmdMotionPlayerGL2;
 import jp.nyatla.nymmd.MmdPmdModelMc;
@@ -17,7 +15,7 @@ import mods.flammpfeil.slashblade.registry.combo.motion.RootMotionManager;
 import mods.flammpfeil.slashblade.registry.combo.motion.RootMotionSettings;
 import mods.flammpfeil.slashblade.registry.combo.motion.RootMotionTrack;
 import mods.flammpfeil.slashblade.util.TimeValueHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import org.joml.Quaterniond;
@@ -26,209 +24,108 @@ import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
-import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 
 public class VmdAnimation extends PlayerAnimationBase {
+    private static final String[] PARTS = {"body", "torso", "head", "left_arm", "right_arm", "left_leg", "right_leg"};
+
+    // Render-thread PMD scratch. No actor retains references into this mutable pose.
+    @Nullable private static MmdMotionPlayerGL2 scratch;
+    private static boolean attempted;
+    private static int generation;
+
+    public static void reload() {
+        scratch = null;
+        attempted = false;
+        generation++;
+    }
+
     @Nullable
-    static final MmdPmdModelMc alex;
-    
-    @Nullable
-    static final MmdMotionPlayerGL2 motionPlayer;
-    
-    static {
-        MmdPmdModelMc tmpAlex = null;
-        try {
-            tmpAlex = new MmdPmdModelMc(
-                ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID, "model/pa/alex.pmd"));
-        } catch (IOException | MmdException e) {
-            SlashBlade.LOGGER.warn(e);
-        }
-        alex = tmpAlex;
-        
-        MmdMotionPlayerGL2 tmpMp = null;
-        if (alex != null) {
-            tmpMp = new MmdMotionPlayerGL2();
+    private static MmdMotionPlayerGL2 rig() {
+        if (!attempted) {
+            attempted = true;
             try {
-                tmpMp.setPmd(alex);
-            } catch (MmdException e) {
-                SlashBlade.LOGGER.warn(e);
+                MmdMotionPlayerGL2 player = new MmdMotionPlayerGL2();
+                player.setPmd(new MmdPmdModelMc(SlashBlade.prefix("model/pa/alex.pmd")));
+                scratch = player;
+            } catch (IOException | MmdException e) {
+                SlashBlade.LOGGER.warn("Cannot load PAL player rig", e);
             }
         }
-        motionPlayer = tmpMp;
+        return scratch;
     }
-    
-    /**
-     * 渲染层（经过 {@code LivingEntityRenderer} {@code 0.9375} 缩放后）1 个 VMD 坐标单位对应的世界格数：
-     * {@code (2.0 / 16.0) * 0.9375 = 0.1171875}。
-     */
-    private static final double BODY_VMD_TO_SETUP_SCALE = RootMotionSettings.VMD_TO_BLOCK_SCALE;
-    
-    /**
-     * MMD {@code alex.pmd} / {@code bladeholder.pmd} 颈部 {@code body} 轴心（{@code 12.0 VMD = 1.40625}）
-     * 与 {@code PlayerRendererMixin} 腰部旋转中心（{@code Y = 0.70}）在 {@code setupRotations} 空间的力臂差。
-     */
-    private static final double BODY_PIVOT_LEVER_ARM = 12.0D * BODY_VMD_TO_SETUP_SCALE - 0.70D;
-    
-    static private Map<String, String> initNamemap() {
-        Map<String, String> map = Maps.newHashMap();
-        map.put("leftArm", "left arm");
-        map.put("rightArm", "right arm");
-        map.put("leftLeg", "left leg");
-        map.put("rightLeg", "right leg");
-        return map;
+
+    private static final class Sample {
+        final Vector3f position = new Vector3f();
+        final Vector3f rotation = new Vector3f();
+        final String name;
+        boolean present;
+
+        Sample(String part) {
+            this.name = part.replace('_', ' ');
+        }
     }
-    
-    static final Map<String, String> nameMap = initNamemap();
-    
-    static final List<String> arms = Lists.newArrayList("leftArm", "rightArm");
-    static final List<String> legs = Lists.newArrayList("leftLeg", "rightLeg");
-    
+
+    private final Map<String, Sample> samples = new HashMap<>();
+    private final Quaterniond rotation = new Quaterniond();
+    private final Quaternionf pivot = new Quaternionf();
+    private final Vector3d angles = new Vector3d();
+    private int sampledGeneration = -1;
+    boolean heldStrike;
+
+    VmdAnimation withGrip() {
+        heldStrike = true;
+        return this;
+    }
+
+
     private final Vector3d rmBaseBuf = new Vector3d();
     private final Vector3d rmPrevBuf = new Vector3d();
     private final Vector3d rmCurrBuf = new Vector3d();
     private final Vector3d rmOutBuf = new Vector3d();
     private final Vector3d rmWindowBuf = new Vector3d();
-    
-    public VmdAnimation(ResourceLocation loc, double start, double end, boolean loop) {
+
+    public VmdAnimation(Identifier loc, double start, double end, boolean loop) {
         super(loc, start, end, loop);
+        for (String part : PARTS) samples.put(part, new Sample(part));
     }
-    
+
     @Override
     public VmdAnimation getClone() {
         return (VmdAnimation) super.getClone();
     }
-    
+
     @Override
     protected VmdAnimation createClone() {
-        return new VmdAnimation(this.loc, this.start, this.end, this.loop);
+        VmdAnimation copy = new VmdAnimation(this.loc, this.start, this.end, this.loop);
+        copy.heldStrike = heldStrike;
+        return copy;
     }
-    
+
     @Override
-    public Vec3f get3DTransform(String modelName, TransformType type, float tickDelta,
-                                Vec3f value0) {
-        this.setupAnim(tickDelta);
-        
-        float finalizeScale = 2.0F;
-        
-        if (motionPlayer == null) {
-            return value0;
-        }
-        
-        String boneName = modelName;
-        if (nameMap.containsKey(modelName)) {
-            boneName = nameMap.get(modelName);
-        }
-        
-        PmdBone bone = motionPlayer.getBoneByName(boneName);
-        
-        if (bone != null) {
-            switch (type) {
-                case POSITION: {
-                    MmdVector3 org = bone.m_vec3Position;
-                    if ("body".equals(modelName)) {
-                        double vx = org.x;
-                        double vy = org.y;
-                        double vz = org.z;
-                        if (this.computeExtractedRootMotionVmd(tickDelta, this.rmOutBuf)) {
-                            vx -= this.rmOutBuf.x;
-                            vy -= this.rmOutBuf.y;
-                            vz -= this.rmOutBuf.z;
-                        }
-                        // 在 setupRotations 空间中：后续 LivingEntityRenderer 会乘 S(-0.9375, -0.9375, +0.9375)，
-                        // 故 X 轴需取反以与部件/刀模同向，同时补偿 MMD 颈部轴心到 PlayerRendererMixin 腰部轴心的旋转位移差。
-                        Quaterniond qt = new Quaterniond(
-                            bone.m_vec4Rotate.x,
-                            bone.m_vec4Rotate.y,
-                            bone.m_vec4Rotate.z,
-                            bone.m_vec4Rotate.w
-                        );
-                        Vector3d rotEuler = QuaternionToEulerZYX(qt);
-                        double sa = Math.sin(rotEuler.x);
-                        double ca = Math.cos(rotEuler.x);
-                        double sb = Math.sin(-rotEuler.y);
-                        double cb = Math.cos(-rotEuler.y);
-                        double sc = Math.sin(-rotEuler.z);
-                        double cc = Math.cos(-rotEuler.z);
-                        double pivotCompX = -BODY_PIVOT_LEVER_ARM * (sa * sb * cc - ca * sc);
-                        double pivotCompY = BODY_PIVOT_LEVER_ARM * (1.0D - (sa * sb * sc + ca * cc));
-                        double pivotCompZ = -BODY_PIVOT_LEVER_ARM * (sa * cb);
-                        float tx = (float) (-vx * BODY_VMD_TO_SETUP_SCALE + pivotCompX) + value0.getX();
-                        float ty = (float) (vy * BODY_VMD_TO_SETUP_SCALE + pivotCompY) + value0.getY();
-                        float tz = (float) (vz * BODY_VMD_TO_SETUP_SCALE + pivotCompZ) + value0.getZ();
-                        return new Vec3f(tx, ty, tz);
-                    } else {
-                        Vector3f tmp = new Vector3f(org.x, org.y, org.z).mul(1.0F, -1.0F, 1.0F).mul(finalizeScale);
-                        Vec3f basePivot = this.resolvePositionBase(modelName, value0);
-                        return new Vec3f(
-                            tmp.x + basePivot.getX(),
-                            tmp.y + basePivot.getY(),
-                            tmp.z + basePivot.getZ()
-                        );
-                    }
-                }
-                case ROTATION: {
-                    Quaterniond qt = new Quaterniond(
-                        bone.m_vec4Rotate.x,
-                        bone.m_vec4Rotate.y,
-                        bone.m_vec4Rotate.z,
-                        bone.m_vec4Rotate.w
-                    );
-                    Vector3d tmp = QuaternionToEulerZYX(qt);
-                    
-                    if ("body".equals(modelName)) {
-                        tmp = tmp.mul(1, -1, -1);
-                    } else {
-                        tmp = tmp.mul(-1, 1, -1);
-                    }
-                    
-                    if (this.shouldBlendRotation(modelName)) {
-                        tmp.add(value0.getX(), value0.getY(), value0.getZ());
-                    }
-                    return new Vec3f((float) tmp.x, (float) tmp.y, (float) tmp.z);
-                }
-                default:
-                    break;
-            }
-        }
-        
-        return value0;
-    }
-    
-    /**
-     * 判断指定部件在 {@link TransformType#ROTATION} 上是否叠加原版 {@code HumanoidModel.setupAnim} 的旋转量。
-     */
-    protected boolean shouldBlendRotation(String modelName) {
-        if ("torso".equals(modelName)) {
-            return this.blendTorso;
-        }
-        if ("head".equals(modelName)) {
-            return this.blendHead;
-        }
-        if (!this.blendArms && arms.contains(modelName)) {
-            return false;
-        }
-        return this.blendLegs || !legs.contains(modelName);
-    }
-    
-    /**
-     * 获取指定部件在 {@link TransformType#POSITION} 上的基准轴心坐标（像素单位）。
-     * <p>
-     * 当对应部位关闭原版混合时，使用 {@code PlayerModelMixin.setDefaultPivot()} 定义的纯净默认轴心，
-     * 防止原版潜行（{@code crouching}）或左键挥刀（{@code setupAttackAnimation}）污染躯干与肩髋位置。
-     */
-    protected Vec3f resolvePositionBase(String modelName, Vec3f fallback) {
-        return switch (modelName) {
-            case "torso" -> this.blendTorso ? fallback : Vec3f.ZERO;
-            case "head" -> this.blendHead ? fallback : Vec3f.ZERO;
-            case "rightArm" -> this.blendArms ? fallback : new Vec3f(-5.0F, 2.0F, 0.0F);
-            case "leftArm" -> this.blendArms ? fallback : new Vec3f(5.0F, 2.0F, 0.0F);
-            case "rightLeg" -> this.blendLegs ? fallback : new Vec3f(-1.9F, 12.0F, 0.1F);
-            case "leftLeg" -> this.blendLegs ? fallback : new Vec3f(1.9F, 12.0F, 0.1F);
-            default -> fallback;
+    public void get3DTransform(PlayerAnimBone bone) {
+        if (sampledGeneration != generation) return;
+        Sample value = samples.get(bone.name);
+        if (value == null || !value.present) return;
+        boolean blend = switch (bone.name) {
+            case "left_arm", "right_arm" -> blendArms;
+            case "left_leg", "right_leg" -> blendLegs;
+            case "head" -> blendHead;
+            case "torso" -> blendTorso;
+            default -> true;
         };
+        if (blend) {
+            bone.position.add(value.position);
+            bone.rotation.add(value.rotation);
+        } else {
+            // PAL restores the original ModelPart pivot after sampling.
+            bone.position.set(value.position);
+            bone.rotation.set(value.rotation);
+        }
     }
-    
+
+
     /**
      * 计算当前渲染子帧下已被 {@link RootMotionApplier} 提取到实体世界坐标 {@code lerp(pt, xo, x)} 中的
      * VMD {@code body} 位移量，供渲染层精确抵消，保证跨子状态切换与任意子帧零跳变。
@@ -242,12 +139,12 @@ public class VmdAnimation extends PlayerAnimationBase {
         if (!rm.hasActiveAxis()) {
             return false;
         }
-        ResourceLocation trackLoc = rm.motionLoc() != null ? rm.motionLoc() : this.loc;
+        Identifier trackLoc = rm.motionLoc() != null ? rm.motionLoc() : this.loc;
         RootMotionTrack track = RootMotionManager.getInstance().getTrack(trackLoc, rm.boneName());
         if (track.isEmpty()) {
             return false;
         }
-        
+
         double pt = Mth.clamp(tickDelta, 0.0F, 1.0F);
         LivingEntity bound = this.getBoundEntity();
         if (bound != null && RootMotionApplier.getInstance().getClientSampledFrameWindow(bound, this.rmWindowBuf)) {
@@ -291,7 +188,7 @@ public class VmdAnimation extends PlayerAnimationBase {
                 dest
             );
         }
-        
+
         dest.set(
             rm.applyX() ? dest.x : 0.0D,
             rm.applyY() ? dest.y : 0.0D,
@@ -299,7 +196,7 @@ public class VmdAnimation extends PlayerAnimationBase {
         );
         return true;
     }
-    
+
     /**
      * 计算当前渲染子帧下实体物理线性插值 {@code lerp(partialTicks, prevTick, currTick)} 对应的已提取 VMD 位移。
      */
@@ -331,7 +228,7 @@ public class VmdAnimation extends PlayerAnimationBase {
             dest
         );
     }
-    
+
     /**
      * 计算指定视觉基准帧 {@code originFrame} 下当前渲染子帧对应的已提取 VMD 位移。
      */
@@ -375,74 +272,44 @@ public class VmdAnimation extends PlayerAnimationBase {
         currScratch.sub(baseScratch);
         prevScratch.lerp(currScratch, Mth.clamp(partialTicks, 0.0D, 1.0D), dest);
     }
-    
+
     @Override
     protected void updateAnimation(float tickDelta) {
-        if (motionPlayer == null) {
-            return;
-        }
-        
-        MmdMotionPlayerGL2 mmp = motionPlayer;
-        
-        double eofTime = 0;
+        sampledGeneration = -1;
+        MmdMotionPlayerGL2 player = rig();
         MmdVmdMotionMc motion = BladeMotionManager.getInstance().getMotion(this.loc);
-        if (motion != null) {
-            try {
-                mmp.setVmd(motion);
-                eofTime = TimeValueHelper.getMSecFromFrames(motion.getMaxFrame());
-            } catch (Exception e) {
-                SlashBlade.LOGGER.warn(e);
-            }
-        } else if (!mmp.hasVmdMotion()) {
+        if (player == null || motion == null) return;
+        double elapsed = currentTick + tickDelta * speed;
+        if (span > 0) elapsed = loop ? elapsed % span : Math.min(span, elapsed);
+        double time = TimeValueHelper.getMSecFromFrames((float) start)
+                + TimeValueHelper.getMSecFromTicks((float) elapsed);
+        try {
+            player.setVmd(motion);
+            player.updateMotionBonesOnly((float) Math.min(time, TimeValueHelper.getMSecFromFrames(motion.getMaxFrame())));
+        } catch (MmdException e) {
+            SlashBlade.LOGGER.warn("Cannot sample PAL motion {}", loc, e);
+            stop();
             return;
         }
-        
-        double time = TimeValueHelper.getMSecFromTicks((float) (this.currentTick + tickDelta));
-        if (!this.loop) {
-            double clipSpanMs = TimeValueHelper.getMSecFromFrames((float) Math.abs(this.end - this.start));
-            time = Math.min(clipSpanMs, time);
+        for (String part : PARTS) {
+            Sample value = samples.get(part);
+            PmdBone bone = player.getBoneByName(value.name);
+            value.present = bone != null;
+            if (bone == null) continue;
+            rotation.set(bone.m_vec4Rotate.x, bone.m_vec4Rotate.y, bone.m_vec4Rotate.z, bone.m_vec4Rotate.w)
+                    .normalize().getEulerAnglesZYX(angles);
+            value.rotation.set((float) -angles.x, (float) angles.y, (float) -angles.z);
+            MmdVector3 pos = bone.m_vec3Position;
+            if ("body".equals(part)) {
+                if (!computeExtractedRootMotionVmd(tickDelta, rmOutBuf)) rmOutBuf.zero();
+                var bind = bone.m_matInvTransform;
+                BladeBodyTransform.toBodyPixels(value.position, value.rotation, pivot,
+                        pos.x - rmOutBuf.x, pos.y - rmOutBuf.y, pos.z - rmOutBuf.z,
+                        -bind.m30, -bind.m31, -bind.m32);
+            } else {
+                value.position.set(pos.x, pos.y, pos.z).mul(2);
+            }
         }
-        time = Math.min(eofTime, time);
-        time = TimeValueHelper.getMSecFromFrames((float) this.start) + time;
-        
-        try {
-            mmp.updateMotionBonesOnly((float) time);
-        } catch (MmdException e) {
-            SlashBlade.LOGGER.warn(e);
-        }
-    }
-    
-    /**
-     * 将四元数换算为 ZYX 顺序欧拉角（弧度）。
-     *
-     * @param qt 四元数
-     * @return ZYX 欧拉角
-     */
-    Vector3d QuaternionToEulerZYX(Quaterniond qt) {
-        Vector3d tmp = new Vector3d();
-        
-        Quaterniond normalizedQt = qt.normalize();
-        
-        double wx = normalizedQt.w * normalizedQt.x;
-        double wy = normalizedQt.w * normalizedQt.y;
-        double wz = normalizedQt.w * normalizedQt.z;
-        double xx = normalizedQt.x * normalizedQt.x;
-        double xy = normalizedQt.x * normalizedQt.y;
-        double xz = normalizedQt.x * normalizedQt.z;
-        double yy = normalizedQt.y * normalizedQt.y;
-        double yz = normalizedQt.y * normalizedQt.z;
-        double zz = normalizedQt.z * normalizedQt.z;
-        
-        double m00 = 1.0 - 2.0 * (yy + zz);
-        double m01 = 2.0 * (xy + wz);
-        double m02 = 2.0 * (xz - wy);
-        double m12 = 2.0 * (yz + wx);
-        double m22 = 1.0 - 2.0 * (xx + yy);
-        
-        tmp.z = Math.atan2(m01, m00);
-        tmp.y = Math.asin(Mth.clamp(-m02, -1.0D, 1.0D));
-        tmp.x = Math.atan2(m12, m22);
-        
-        return tmp;
+        sampledGeneration = generation;
     }
 }

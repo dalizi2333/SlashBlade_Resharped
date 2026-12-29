@@ -11,17 +11,17 @@ import mods.flammpfeil.slashblade.event.SlashBladeRegistryEvent;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import mods.flammpfeil.slashblade.item.SwordType;
 import mods.flammpfeil.slashblade.recipe.RequestDefinition;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.util.Unit;
 import net.neoforged.neoforge.common.NeoForge;
 
 import javax.annotation.Nullable;
@@ -31,50 +31,50 @@ import java.util.List;
 public class SlashBladeDefinition {
     
     public static final Codec<SlashBladeDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.optionalFieldOf("item", SlashBlade.prefix("slashblade"))
+            Identifier.CODEC.optionalFieldOf("item", SlashBlade.prefix("slashblade"))
                 .forGetter(SlashBladeDefinition::getItemName),
-            ResourceLocation.CODEC.fieldOf("name").forGetter(SlashBladeDefinition::getName),
+            Identifier.CODEC.fieldOf("name").forGetter(SlashBladeDefinition::getName),
             RenderDefinition.CODEC.fieldOf("render").forGetter(SlashBladeDefinition::getRenderDefinition),
             PropertiesDefinition.CODEC.fieldOf("properties").forGetter(SlashBladeDefinition::getStateDefinition),
             EnchantmentDefinition.CODEC.listOf().optionalFieldOf("enchantments", Lists.newArrayList())
                 .forGetter(SlashBladeDefinition::getEnchantments),
-            ResourceLocation.CODEC.optionalFieldOf("creativeGroup", SlashBladeCreativeGroup.SLASHBLADE_GROUP.getKey().location())
+            Identifier.CODEC.optionalFieldOf("creativeGroup", SlashBladeCreativeGroup.SLASHBLADE_GROUP.getKey().identifier())
                 .forGetter(SlashBladeDefinition::getCreativeGroup))
         .apply(instance, SlashBladeDefinition::new));
     
     public static final ResourceKey<Registry<SlashBladeDefinition>> REGISTRY_KEY = ResourceKey
         .createRegistryKey(SlashBlade.prefix("named_blades"));
     
-    private final ResourceLocation item;
-    private final ResourceLocation name;
+    private final Identifier item;
+    private final Identifier name;
     private final RenderDefinition renderDefinition;
     private final PropertiesDefinition stateDefinition;
     private final List<EnchantmentDefinition> enchantments;
     
-    private final ResourceLocation creativeGroup;
+    private final Identifier creativeGroup;
     
-    public SlashBladeDefinition(ResourceLocation name, RenderDefinition renderDefinition,
+    public SlashBladeDefinition(Identifier name, RenderDefinition renderDefinition,
                                 PropertiesDefinition stateDefinition, List<EnchantmentDefinition> enchantments) {
         this(SlashBlade.prefix("slashblade"), name, renderDefinition, stateDefinition, enchantments,
-            SlashBladeCreativeGroup.SLASHBLADE_GROUP.getKey().location());
+            SlashBladeCreativeGroup.SLASHBLADE_GROUP.getKey().identifier());
     }
     
-    public SlashBladeDefinition(ResourceLocation name, RenderDefinition renderDefinition,
+    public SlashBladeDefinition(Identifier name, RenderDefinition renderDefinition,
                                 PropertiesDefinition stateDefinition, List<EnchantmentDefinition> enchantments,
-                                ResourceLocation creativeGroup) {
+                                Identifier creativeGroup) {
         this(SlashBlade.prefix("slashblade"), name, renderDefinition, stateDefinition, enchantments, creativeGroup);
     }
     
-    public SlashBladeDefinition(ResourceLocation item, ResourceLocation name, RenderDefinition renderDefinition,
+    public SlashBladeDefinition(Identifier item, Identifier name, RenderDefinition renderDefinition,
                                 PropertiesDefinition stateDefinition, List<EnchantmentDefinition> enchantments) {
         this(item, name, renderDefinition, stateDefinition, enchantments,
-            SlashBladeCreativeGroup.SLASHBLADE_GROUP.getKey().location());
+            SlashBladeCreativeGroup.SLASHBLADE_GROUP.getKey().identifier());
     }
     
     
-    public SlashBladeDefinition(ResourceLocation item, ResourceLocation name, RenderDefinition renderDefinition,
+    public SlashBladeDefinition(Identifier item, Identifier name, RenderDefinition renderDefinition,
                                 PropertiesDefinition stateDefinition, List<EnchantmentDefinition> enchantments,
-                                ResourceLocation creativeGroup) {
+                                Identifier creativeGroup) {
         this.item = item;
         this.name = name;
         this.renderDefinition = renderDefinition;
@@ -83,11 +83,11 @@ public class SlashBladeDefinition {
         this.creativeGroup = creativeGroup;
     }
     
-    public ResourceLocation getItemName() {
+    public Identifier getItemName() {
         return item;
     }
     
-    public ResourceLocation getName() {
+    public Identifier getName() {
         return name;
     }
     
@@ -164,7 +164,7 @@ public class SlashBladeDefinition {
             result.enchant(instance.getEnchantment(), instance.getEnchantmentLevel());
         }
         if (this.stateDefinition.isUnbreakable()) {
-            result.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+            result.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
         }
         SlashBladeRegistryEvent.Post postRegistry = new SlashBladeRegistryEvent.Post(this, result);
         NeoForge.EVENT_BUS.post(postRegistry);
@@ -174,10 +174,10 @@ public class SlashBladeDefinition {
     }
     
     public Item getItem() {
-        return BuiltInRegistries.ITEM.get(this.item);
+        return BuiltInRegistries.ITEM.getValue(this.item);
     }
     
-    public ResourceLocation getCreativeGroup() {
+    public Identifier getCreativeGroup() {
         return creativeGroup;
     }
     
@@ -187,8 +187,8 @@ public class SlashBladeDefinition {
         @Override
         public int compare(Reference<SlashBladeDefinition> left, Reference<SlashBladeDefinition> right) {
             
-            ResourceLocation leftKey = left.key().location();
-            ResourceLocation rightKey = right.key().location();
+            Identifier leftKey = left.key().identifier();
+            Identifier rightKey = right.key().identifier();
             boolean checkSame = leftKey.getNamespace().equalsIgnoreCase(rightKey.getNamespace());
             if (!checkSame) {
                 if (leftKey.getNamespace().equalsIgnoreCase(SlashBlade.MODID)) {

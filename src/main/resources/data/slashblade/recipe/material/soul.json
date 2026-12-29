@@ -1,22 +1,14 @@
 {
-    "type": "slashblade:proudsoul",
-	"category": "misc",
-    "ingredients": [
-        {
-            "item": "slashblade:proudsoul_tiny"
-        },
-        {
-            "item": "slashblade:proudsoul_tiny"
-        },
-        {
-            "item": "slashblade:proudsoul_tiny"
-        },
-        {
-            "item": "slashblade:proudsoul_tiny"
-        }
-    ],
-    "result": {
-        "id": "slashblade:proudsoul",
-        "count": 1
-    }
+  "type": "slashblade:proudsoul",
+  "category": "misc",
+  "ingredients": [
+    "slashblade:proudsoul_tiny",
+    "slashblade:proudsoul_tiny",
+    "slashblade:proudsoul_tiny",
+    "slashblade:proudsoul_tiny"
+  ],
+  "result": {
+    "id": "slashblade:proudsoul",
+    "count": 1
+  }
 }

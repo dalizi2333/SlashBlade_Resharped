@@ -2,15 +2,12 @@ package mods.flammpfeil.slashblade.event.client;
 
 import mods.flammpfeil.slashblade.util.InputCommand;
 import net.minecraft.client.player.LocalPlayer;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 import java.util.EnumSet;
 
-@OnlyIn(Dist.CLIENT)
 public class MoveInputEvent extends Event implements ICancellableEvent {
     private final LocalPlayer player;
     private final EnumSet<InputCommand> oldCommands;

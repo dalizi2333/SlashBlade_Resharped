@@ -3,9 +3,7 @@ package mods.flammpfeil.slashblade.client.renderer.model.obj;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.opengl.GL11;
 
 import javax.annotation.Nullable;
@@ -49,7 +47,7 @@ public class WavefrontObject {
     private GroupObject currentGroupObject;
     private final String fileName;
     
-    public WavefrontObject(ResourceLocation resource) throws ModelFormatException {
+    public WavefrontObject(Identifier resource) throws ModelFormatException {
         this.fileName = resource.toString();
         
         try {
@@ -135,6 +133,10 @@ public class WavefrontObject {
         }
     }
     
+    public GroupObject findGroup(String name) {
+        return getGroupObjectMap().get(name.toLowerCase(Locale.ROOT));
+    }
+
     private Map<String, GroupObject> getGroupObjectMap() {
         if (groupObjectMap == null) {
             Map<String, GroupObject> map = new HashMap<>();
@@ -148,14 +150,12 @@ public class WavefrontObject {
         return groupObjectMap;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void tessellateAll(VertexConsumer tessellator, PoseStack matrixStack, int light, int color) {
         for (GroupObject groupObject : groupObjects) {
             groupObject.render(tessellator, matrixStack, light, color);
         }
     }
     
-    @OnlyIn(Dist.CLIENT)
     public void tessellateOnly(VertexConsumer tessellator, PoseStack matrixStack, int light, int color, String... groupNames) {
         Map<String, GroupObject> map = getGroupObjectMap();
         for (String groupName : groupNames) {
@@ -166,7 +166,6 @@ public class WavefrontObject {
         }
     }
     
-    @OnlyIn(Dist.CLIENT)
     public void tessellatePart(VertexConsumer tessellator, PoseStack matrixStack, int light, int color, String partName) {
         GroupObject groupObject = getGroupObjectMap().get(partName.toLowerCase(Locale.ROOT));
         if (groupObject != null) {
@@ -174,7 +173,6 @@ public class WavefrontObject {
         }
     }
     
-    @OnlyIn(Dist.CLIENT)
     public void tessellateAllExcept(VertexConsumer tessellator, PoseStack matrixStack, int light, int color, String... excludedGroupNames) {
         boolean exclude;
         for (GroupObject groupObject : groupObjects) {

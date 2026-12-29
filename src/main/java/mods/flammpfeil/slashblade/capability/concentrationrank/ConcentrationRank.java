@@ -1,6 +1,6 @@
 package mods.flammpfeil.slashblade.capability.concentrationrank;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.damagesource.DamageSource;
 
 public class ConcentrationRank implements IConcentrationRank {
@@ -57,7 +57,7 @@ public class ConcentrationRank implements IConcentrationRank {
     }
 
     @Override
-    public float getRankPointModifier(ResourceLocation combo) {
+    public float getRankPointModifier(Identifier combo) {
         return 0.1f;
     }
 

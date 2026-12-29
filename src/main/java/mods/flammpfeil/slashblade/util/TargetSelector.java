@@ -60,9 +60,12 @@ public class TargetSelector {
         return areaAttack.copy().range(reach);
     }
     
-    static public class AttackablePredicate implements Predicate<LivingEntity> {
-        
+    static public class AttackablePredicate implements TargetingConditions.Selector {
         @Override
+        public boolean test(LivingEntity entity, ServerLevel level) {
+            return test(entity);
+        }
+
         public boolean test(LivingEntity livingentity) {
             
             if (!SlashBladeConfig.PVP_ENABLE.get() && livingentity instanceof Player) {
@@ -73,7 +76,7 @@ public class TargetSelector {
                 return ((ArmorStand) livingentity).isMarker();
             }
             
-            if (livingentity.getTags().contains(AttackableTag)) {
+            if (livingentity.entityTags().contains(AttackableTag)) {
                 livingentity.removeTag(AttackableTag);
                 return true;
             }
@@ -85,7 +88,7 @@ public class TargetSelector {
                 }
             }
 
-            if (livingentity.getType().is(EntityTypeTags.ATTACKABLE_WHITELIST)) {
+            if (livingentity.getType().builtInRegistryHolder().is(EntityTypeTags.ATTACKABLE_WHITELIST)) {
                 return true;
             }
             
@@ -105,7 +108,7 @@ public class TargetSelector {
                 return true;
             }
             
-            return !livingentity.getType().is(EntityTypeTags.ATTACKABLE_BLACKLIST);
+            return !livingentity.getType().builtInRegistryHolder().is(EntityTypeTags.ATTACKABLE_BLACKLIST);
         }
     }
     
@@ -168,10 +171,10 @@ public class TargetSelector {
             .flatMap(e -> (e.isMultipartEntity()) ? Stream.of(e.getParts()) : Stream.of(e)).filter(t -> {
                 boolean result = false;
                 if (t instanceof LivingEntity living) {
-                    result = predicate.test(attacker, living) && distanceSqrBetweenEntity(living, attacker) < (reach * reach);
+                    result = matches(world, predicate, attacker, living) && distanceSqrBetweenEntity(living, attacker) < (reach * reach);
                 } else if (t instanceof PartEntity<?> part) {
                     if (part.getParent() instanceof LivingEntity living) {
-                        result = predicate.test(attacker, living) && distanceSqrBetweenEntity(part, attacker) < (reach * reach);
+                        result = matches(world, predicate, attacker, living) && distanceSqrBetweenEntity(part, attacker) < (reach * reach);
                     }
                 }
                 return result;
@@ -202,7 +205,7 @@ public class TargetSelector {
         TargetingConditions predicate = getAreaAttackPredicate(-1); // reach check has already been completed
         
         list1.addAll(world.getEntitiesOfClass(LivingEntity.class, aabb, (e) -> true).stream()
-            .filter(t -> predicate.test(user, t)).toList());
+            .filter(t -> matches(world, predicate, user, t)).toList());
         
         return list1;
     }
@@ -300,13 +303,18 @@ public class TargetSelector {
             
             if (target.level() instanceof ServerLevel sw) {
                 
-                sw.sendParticles(sender, ParticleTypes.ANGRY_VILLAGER, false, target.getX(),
+                sw.sendParticles(sender, ParticleTypes.ANGRY_VILLAGER, false, false, target.getX(),
                     target.getY() + target.getEyeHeight(), target.getZ(), 5, target.getBbWidth() * 1.5,
                     target.getBbHeight(), target.getBbWidth() * 1.5, 0.02D);
             }
         });
     }
     
+    public static boolean matches(Level world, TargetingConditions predicate, LivingEntity source, LivingEntity target) {
+        if (world instanceof ServerLevel server) return predicate.test(server, source, target);
+        return source != target && target.isAlive() && !source.isAlliedTo(target) && new AttackablePredicate().test(target);
+    }
+
     public static class SlashBladeTargetingConditions extends TargetingConditions {
         
         public SlashBladeTargetingConditions() {
@@ -314,7 +322,7 @@ public class TargetSelector {
         }
         
         @Override
-        public boolean test(@Nullable LivingEntity attacker, LivingEntity target) {
+        public boolean test(ServerLevel level, @Nullable LivingEntity attacker, LivingEntity target) {
             boolean isAttackable = false;
             
             isAttackable |= isAttackable(target.getLastHurtByMob(), attacker);
@@ -327,7 +335,7 @@ public class TargetSelector {
                 target.addTag(AttackableTag);
             }
             
-            return super.test(attacker, target);
+            return super.test(level, attacker, target);
         }
     }
     

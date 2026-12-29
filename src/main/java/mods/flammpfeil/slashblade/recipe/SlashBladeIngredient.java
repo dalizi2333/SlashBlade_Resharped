@@ -1,5 +1,11 @@
 package mods.flammpfeil.slashblade.recipe;
 
+import net.minecraft.world.item.ItemStackTemplate;
+
+import net.minecraft.world.item.crafting.display.SlotDisplay;
+
+import net.minecraft.core.Holder;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -10,7 +16,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -35,7 +41,7 @@ public class SlashBladeIngredient implements ICustomIngredient {
     public static Supplier<IngredientType<SlashBladeIngredient>> TYPE;
     
     private static final Codec<Set<Item>> ITEMS_CODEC =
-        ResourceLocation.CODEC.listOf().flatXmap(
+        Identifier.CODEC.listOf().flatXmap(
             SlashBladeIngredient::decodeItems,
             items -> DataResult.success(items.stream().map(BuiltInRegistries.ITEM::getKey).toList())
         );
@@ -63,10 +69,10 @@ public class SlashBladeIngredient implements ICustomIngredient {
         this.request = request;
     }
 
-    private static DataResult<Set<Item>> decodeItems(List<ResourceLocation> ids) {
+    private static DataResult<Set<Item>> decodeItems(List<Identifier> ids) {
         Set<Item> decoded = new LinkedHashSet<>();
-        for (ResourceLocation id : ids) {
-            Item item = BuiltInRegistries.ITEM.get(id);
+        for (Identifier id : ids) {
+            Item item = BuiltInRegistries.ITEM.getValue(id);
             if (item == null) {
                 return DataResult.error(() -> "Unknown item in SlashBlade ingredient: " + id);
             }
@@ -93,17 +99,17 @@ public class SlashBladeIngredient implements ICustomIngredient {
         return new SlashBladeIngredient(Set.of(SlashBladeItems.SLASHBLADE.get()), request).toVanilla();
     }
     
-    public static Ingredient of(Set<ItemLike> item, ResourceLocation request) {
+    public static Ingredient of(Set<ItemLike> item, Identifier request) {
         return new SlashBladeIngredient(toItemSet(item),
             RequestDefinition.Builder.newInstance().name(request).build()).toVanilla();
     }
     
-    public static Ingredient of(ItemLike item, ResourceLocation request) {
+    public static Ingredient of(ItemLike item, Identifier request) {
         return new SlashBladeIngredient(Set.of(item.asItem()),
             RequestDefinition.Builder.newInstance().name(request).build()).toVanilla();
     }
     
-    public static Ingredient of(ResourceLocation request) {
+    public static Ingredient of(Identifier request) {
         return new SlashBladeIngredient(Set.of(SlashBladeItems.SLASHBLADE.get()),
             RequestDefinition.Builder.newInstance().name(request).build()).toVanilla();
     }
@@ -128,6 +134,16 @@ public class SlashBladeIngredient implements ICustomIngredient {
     }
     
     @Override
+    public Stream<Holder<Item>> items() {
+        return items.stream().map(Item::builtInRegistryHolder);
+    }
+
+    @Override
+    public SlotDisplay display() {
+        return new SlotDisplay.Composite(getItems().<SlotDisplay>map(stack ->
+                new SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate.fromNonEmptyStack(stack))).toList());
+    }
+
     public Stream<ItemStack> getItems() {
         return items.stream().map(item -> {
             ItemStack result = new ItemStack(item);

@@ -1,5 +1,11 @@
 package mods.flammpfeil.slashblade.recipe;
 
+import net.minecraft.world.item.crafting.Recipe;
+
+import net.minecraft.core.registries.Registries;
+
+import net.minecraft.resources.ResourceKey;
+
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import mods.flammpfeil.slashblade.registry.SlashBladeItems;
@@ -7,15 +13,15 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.critereon.RecipeUnlockedTrigger;
+import net.minecraft.advancements.criterion.RecipeUnlockedTrigger;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
@@ -35,14 +41,14 @@ public class SlashBladeShapedRecipeBuilder implements RecipeBuilder {
     @Nullable
     private String group;
     @Nullable
-    private ResourceLocation blade;
+    private Identifier blade;
     
     public SlashBladeShapedRecipeBuilder(ItemLike item, int count) {
         this.result = item.asItem();
         this.count = count;
     }
     
-    public static SlashBladeShapedRecipeBuilder shaped(ResourceLocation blade) {
+    public static SlashBladeShapedRecipeBuilder shaped(Identifier blade) {
         return shaped(SlashBladeItems.SLASHBLADE.get(), 1).blade(blade);
     }
     
@@ -54,15 +60,12 @@ public class SlashBladeShapedRecipeBuilder implements RecipeBuilder {
         return new SlashBladeShapedRecipeBuilder(result, count);
     }
     
-    public SlashBladeShapedRecipeBuilder define(Character key, TagKey<Item> tag) {
-        return this.define(key, Ingredient.of(tag));
-    }
     
     public SlashBladeShapedRecipeBuilder define(Character key, ItemLike tag) {
         return this.define(key, Ingredient.of(tag));
     }
     
-    public SlashBladeShapedRecipeBuilder blade(ResourceLocation blade) {
+    public SlashBladeShapedRecipeBuilder blade(Identifier blade) {
         this.blade = blade;
         return this;
     }
@@ -101,28 +104,31 @@ public class SlashBladeShapedRecipeBuilder implements RecipeBuilder {
         return this;
     }
     
-    @Override
     public Item getResult() {
         return this.result;
     }
     
     @Override
-    public void save(RecipeOutput output) {
-        ResourceLocation id = this.blade != null ? this.blade : BuiltInRegistries.ITEM.getKey(this.result);
-        this.save(output, id);
+    public ResourceKey<Recipe<?>> defaultId() {
+        return ResourceKey.create(Registries.RECIPE, blade != null ? blade : BuiltInRegistries.ITEM.getKey(result));
     }
     
+    public void save(RecipeOutput output, Identifier id) {
+        save(output, ResourceKey.create(Registries.RECIPE, id));
+    }
+
     @Override
-    public void save(RecipeOutput output, ResourceLocation id) {
+    public void save(RecipeOutput output, ResourceKey<Recipe<?>> key) {
+        var id = key.identifier();
         this.ensureValid(id);
         Advancement.Builder advancementBuilder = output.advancement()
-            .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(id))
-            .rewards(AdvancementRewards.Builder.recipe(id))
+            .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(key))
+            .rewards(AdvancementRewards.Builder.recipe(key))
             .requirements(AdvancementRequirements.Strategy.OR);
         this.criteria.forEach(advancementBuilder::addCriterion);
         
         ShapedRecipePattern pattern = ShapedRecipePattern.of(this.key, this.rows);
-        ItemStack resultStack = new ItemStack(this.result, this.count);
+        ItemStackTemplate resultStack = new ItemStackTemplate(this.result, this.count);
         SlashBladeShapedRecipe recipe = new SlashBladeShapedRecipe(
             this.group == null ? "" : this.group,
             CraftingBookCategory.EQUIPMENT,
@@ -131,11 +137,11 @@ public class SlashBladeShapedRecipeBuilder implements RecipeBuilder {
             Optional.ofNullable(this.blade)
         );
         
-        output.accept(id, recipe, advancementBuilder.build(
+        output.accept(key, recipe, advancementBuilder.build(
             id.withPrefix("recipes/" + this.category.getFolderName() + "/")));
     }
     
-    private void ensureValid(ResourceLocation id) {
+    private void ensureValid(Identifier id) {
         if (this.rows.isEmpty()) {
             throw new IllegalStateException("No pattern is defined for shaped recipe " + id + "!");
         } else {

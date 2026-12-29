@@ -1,5 +1,7 @@
 package mods.flammpfeil.slashblade.entity;
 
+import mods.flammpfeil.slashblade.SlashBlade;
+
 import mods.flammpfeil.slashblade.ability.StunManager;
 import mods.flammpfeil.slashblade.capability.inputstate.CapabilityInputState;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
@@ -58,7 +60,7 @@ public class EntityBlisteringSwords extends EntityAbstractSummonedSword {
     public void tick() {
         if (!itFired()) {
             if (getVehicle() == null && this.getOwner() != null) {
-                startRiding(this.getOwner(), true);
+                startRiding(this.getOwner(), true, true);
             }
         }
         
@@ -101,7 +103,7 @@ public class EntityBlisteringSwords extends EntityAbstractSummonedSword {
                             
                             boolean isMatch = true;
                             if (target instanceof LivingEntity) {
-                                isMatch = TargetSelector.test.test(sender, (LivingEntity) target);
+                                isMatch = TargetSelector.matches(this.level(), TargetSelector.test, sender, (LivingEntity) target);
                             }
                             
                             if (target instanceof IShootable) {
@@ -127,7 +129,7 @@ public class EntityBlisteringSwords extends EntityAbstractSummonedSword {
             
             this.shoot(dir.x, dir.y, dir.z, 3.0f, 1.0f);
             if (sender instanceof ServerPlayer) {
-                ((ServerPlayer) sender).playNotifySound(SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 1.0F, 1.0F);
+                SlashBlade.notifySound(sender, SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 1.0F, 1.0F);
             }
             
             return;

@@ -1,14 +1,14 @@
 package mods.flammpfeil.slashblade.data.tag;
 
 import mods.flammpfeil.slashblade.SlashBlade;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
 public class SlashBladeItemTags {
-    public static final TagKey<Item> PROUD_SOULS = ItemTags.create(ResourceLocation.fromNamespaceAndPath("slashblade", "proudsouls"));
-    public static final TagKey<Item> BAMBOO = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "bamboo"));
+    public static final TagKey<Item> PROUD_SOULS = ItemTags.create(Identifier.fromNamespaceAndPath("slashblade", "proudsouls"));
+    public static final TagKey<Item> BAMBOO = ItemTags.create(Identifier.fromNamespaceAndPath("c", "bamboo"));
 
     public static final TagKey<Item> CAN_COPY_SA = ItemTags.create(SlashBlade.prefix("can_copy_sa"));
     public static final TagKey<Item> CAN_COPY_SE = ItemTags.create(SlashBlade.prefix("can_copy_se"));
@@ -16,5 +16,5 @@ public class SlashBladeItemTags {
     public static final TagKey<Item> CAN_CHANGE_SE = ItemTags.create(SlashBlade.prefix("can_change_se"));
 
     public static final TagKey<Item> SLASHBLADE_SWORDS = ItemTags.create(SlashBlade.prefix("swords"));
-    public static final TagKey<Item> ENCHANTABLE_SWORD = ItemTags.create(ResourceLocation.withDefaultNamespace("enchantable/sword"));
+    public static final TagKey<Item> ENCHANTABLE_SWORD = ItemTags.create(Identifier.withDefaultNamespace("enchantable/sword"));
 }

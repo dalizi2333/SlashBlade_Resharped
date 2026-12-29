@@ -2,19 +2,19 @@ package mods.flammpfeil.slashblade.event.bladestand;
 
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.event.SlashBladeEvent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 
 public class CopySpecialEffectFromBladeEvent extends SlashBladeEvent {
-    private final ResourceLocation SEKey;
+    private final Identifier SEKey;
     private final boolean isRemovable;
     private final boolean isCopiable;
     private final SlashBladeEvent.BladeStandAttackEvent originalEvent;
     private final ItemStack orb;
     private final ItemEntity itemEntity;
     
-    public CopySpecialEffectFromBladeEvent(ItemStack blade, ISlashBladeState state, ResourceLocation SEKey,
+    public CopySpecialEffectFromBladeEvent(ItemStack blade, ISlashBladeState state, Identifier SEKey,
                                            SlashBladeEvent.BladeStandAttackEvent originalEvent, boolean isRemovable, boolean isCopiable,
                                            ItemStack orb, ItemEntity itemEntity) {
         super(blade, state);
@@ -32,7 +32,7 @@ public class CopySpecialEffectFromBladeEvent extends SlashBladeEvent {
             pe.isCopiable(), orb, itemEntity);
     }
     
-    public ResourceLocation getSEKey() {
+    public Identifier getSEKey() {
         return SEKey;
     }
     

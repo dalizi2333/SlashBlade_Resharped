@@ -1,5 +1,21 @@
 package mods.flammpfeil.slashblade.recipe;
 
+import net.minecraft.world.level.Level;
+
+import net.minecraft.world.item.ItemStackTemplate;
+
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+
+import net.minecraft.world.item.crafting.CraftingRecipe;
+
+import net.minecraft.world.item.crafting.NormalCraftingRecipe;
+
+import java.util.List;
+
+import net.minecraft.world.item.crafting.PlacementInfo;
+
+import net.minecraft.world.item.crafting.Recipe;
+
 import mods.flammpfeil.slashblade.SlashBladeConfig;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
@@ -9,7 +25,7 @@ import mods.flammpfeil.slashblade.util.EnchantmentsHelper;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
@@ -18,20 +34,30 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 import java.util.Optional;
 
-public class SlashBladeShapedRecipe extends ShapedRecipe {
+public class SlashBladeShapedRecipe extends NormalCraftingRecipe {
+    final HolderLookup.Provider lookups;
+    private final ShapedRecipe vanilla;
+
     
     public static final RecipeSerializer<SlashBladeShapedRecipe> SERIALIZER =
-        new SlashBladeShapedRecipeSerializer();
+        new RecipeSerializer<>(SlashBladeShapedRecipeSerializer.CODEC, SlashBladeShapedRecipeSerializer.STREAM_CODEC);
     
     private final ShapedRecipePattern pattern;
-    private final ItemStack resultStack;
+    private final ItemStackTemplate resultStack;
     @Nullable
-    private final ResourceLocation outputBlade;
+    private final Identifier outputBlade;
     
     public SlashBladeShapedRecipe(String group, CraftingBookCategory category,
-                                  ShapedRecipePattern pattern, ItemStack result,
-                                  Optional<ResourceLocation> outputBlade) {
-        super(group, category, pattern, result);
+                                  ShapedRecipePattern pattern, ItemStackTemplate result,
+                                  Optional<Identifier> outputBlade) {
+        this(BladeCraftingLookups.DATA_GEN, group, category, pattern, result, outputBlade);
+    }
+
+    SlashBladeShapedRecipe(HolderLookup.Provider lookups, String group, CraftingBookCategory category,
+                           ShapedRecipePattern pattern, ItemStackTemplate result, Optional<Identifier> outputBlade) {
+        super(new Recipe.CommonInfo(true), new CraftingRecipe.CraftingBookInfo(category, group));
+        this.lookups = lookups;
+        vanilla = new ShapedRecipe(commonInfo, bookInfo, pattern, result);
         this.pattern = pattern;
         this.resultStack = result;
         this.outputBlade = outputBlade.orElse(null);
@@ -41,20 +67,20 @@ public class SlashBladeShapedRecipe extends ShapedRecipe {
         return pattern;
     }
     
-    public ItemStack getResultStack() {
+    public ItemStackTemplate getResultStack() {
         return resultStack;
     }
     
-    private static ItemStack getResultBlade(ResourceLocation outputBlade) {
+    private static ItemStack getResultBlade(Identifier outputBlade) {
         Item bladeItem = BuiltInRegistries.ITEM.containsKey(outputBlade) ?
-            BuiltInRegistries.ITEM.get(outputBlade)
+            BuiltInRegistries.ITEM.getValue(outputBlade)
             : SlashBladeItems.SLASHBLADE.get();
         
         return Objects.requireNonNullElseGet(bladeItem, SlashBladeItems.SLASHBLADE).getDefaultInstance();
     }
     
     @Nullable
-    public ResourceLocation getOutputBlade() {
+    public Identifier getOutputBlade() {
         return outputBlade;
     }
     
@@ -63,12 +89,11 @@ public class SlashBladeShapedRecipe extends ShapedRecipe {
             Objects.requireNonNull(outputBlade, "outputBlade must not be null for getOutputBladeKey"));
     }
     
-    @Override
     public ItemStack getResultItem(HolderLookup.Provider access) {
-        ResourceLocation blade = this.getOutputBlade();
+        Identifier blade = this.getOutputBlade();
         
         if (blade == null) {
-            return this.getResultStack().copy();
+            return this.getResultStack().create();
         }
         
         ItemStack result = SlashBladeShapedRecipe.getResultBlade(blade);
@@ -83,7 +108,8 @@ public class SlashBladeShapedRecipe extends ShapedRecipe {
     }
     
     @Override
-    public ItemStack assemble(CraftingInput input, HolderLookup.Provider access) {
+    public ItemStack assemble(CraftingInput input) {
+        var access = lookups;
         var result = this.getResultItem(access).copy();
         
         var resultState = BladeStateAccess.of(result).orElseThrow();
@@ -115,8 +141,22 @@ public class SlashBladeShapedRecipe extends ShapedRecipe {
     }
     
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<SlashBladeShapedRecipe> getSerializer() {
         return SERIALIZER;
     }
     
+    @Override
+    protected PlacementInfo createPlacementInfo() {
+        return vanilla.placementInfo();
+    }
+
+    @Override
+    public List<RecipeDisplay> display() {
+        return vanilla.display();
+    }
+
+    @Override
+    public boolean matches(CraftingInput input, Level level) {
+        return vanilla.matches(input, level);
+    }
 }

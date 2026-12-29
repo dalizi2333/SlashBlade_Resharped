@@ -19,14 +19,14 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 
-@EventBusSubscriber(modid = SlashBlade.MODID)
+@EventBusSubscriber(modid = SlashBlade.AIC_ID)
 public class EntityDropEvent {
     @SubscribeEvent
     public static void dropBlade(LivingDropsEvent event) {
         LivingEntity entity = event.getEntity();
         
         var bladeRegistry = SlashBlade.getSlashBladeDefinitionRegistry(entity.level());
-        entity.level().registryAccess().registryOrThrow(EntityDropEntry.REGISTRY_KEY).forEach(entry -> {
+        entity.level().registryAccess().lookupOrThrow(EntityDropEntry.REGISTRY_KEY).forEach(entry -> {
             if (!BuiltInRegistries.ENTITY_TYPE.containsKey(entry.entityType())) {
                 return;
             }
@@ -51,15 +51,15 @@ public class EntityDropEvent {
                 lootingLevel = EnchantmentHelper.getEnchantmentLevel(enchLookup.getOrThrow(Enchantments.LOOTING), lootAttacker);
             }
             float resultRate = Math.min(1F, entry.dropRate() + lootingLevel * 0.1F);
-            SlashBladeDefinition slashBladeDefinition = bladeRegistry.get(entry.bladeName());
+            SlashBladeDefinition slashBladeDefinition = bladeRegistry.getValue(entry.bladeName());
             if (slashBladeDefinition != null) {
                 final ItemStack blade = slashBladeDefinition.getBlade(event.getEntity().registryAccess());
                 if (entry.dropFixedPoint()) {
-                    dropBlade(entity, BuiltInRegistries.ENTITY_TYPE.get(entry.entityType()),
+                    dropBlade(entity, BuiltInRegistries.ENTITY_TYPE.getValue(entry.entityType()),
                         blade, resultRate, entry.dropPoint().x,
                         entry.dropPoint().y, entry.dropPoint().z);
                 } else {
-                    dropBlade(entity, BuiltInRegistries.ENTITY_TYPE.get(entry.entityType()),
+                    dropBlade(entity, BuiltInRegistries.ENTITY_TYPE.getValue(entry.entityType()),
                         blade, resultRate, entity.getX(), entity.getY(),
                         entity.getZ());
                 }

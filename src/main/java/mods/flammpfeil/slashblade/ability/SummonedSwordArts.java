@@ -13,7 +13,7 @@ import mods.flammpfeil.slashblade.entity.*;
 import mods.flammpfeil.slashblade.event.handler.InputCommandEvent;
 import mods.flammpfeil.slashblade.item.SwordType;
 import mods.flammpfeil.slashblade.util.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -52,15 +52,15 @@ public class SummonedSwordArts {
         NeoForge.EVENT_BUS.register(this);
     }
     
-    public static final ResourceLocation ADVANCEMENT_SUMMONEDSWORDS = ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID,
+    public static final Identifier ADVANCEMENT_SUMMONEDSWORDS = Identifier.fromNamespaceAndPath(SlashBlade.MODID,
         "arts/shooting/summonedswords");
-    public static final ResourceLocation ADVANCEMENT_SPIRAL_SWORDS = ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID,
+    public static final Identifier ADVANCEMENT_SPIRAL_SWORDS = Identifier.fromNamespaceAndPath(SlashBlade.MODID,
         "arts/shooting/spiral_swords");
-    public static final ResourceLocation ADVANCEMENT_STORM_SWORDS = ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID,
+    public static final Identifier ADVANCEMENT_STORM_SWORDS = Identifier.fromNamespaceAndPath(SlashBlade.MODID,
         "arts/shooting/storm_swords");
-    public static final ResourceLocation ADVANCEMENT_BLISTERING_SWORDS = ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID,
+    public static final Identifier ADVANCEMENT_BLISTERING_SWORDS = Identifier.fromNamespaceAndPath(SlashBlade.MODID,
         "arts/shooting/blistering_swords");
-    public static final ResourceLocation ADVANCEMENT_HEAVY_RAIN_SWORDS = ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID,
+    public static final Identifier ADVANCEMENT_HEAVY_RAIN_SWORDS = Identifier.fromNamespaceAndPath(SlashBlade.MODID,
         "arts/shooting/heavy_rain_swords");
     
     @SubscribeEvent
@@ -145,7 +145,7 @@ public class SummonedSwordArts {
                 ss.setRoll(sender.getRandom().nextFloat() * 360.0f);
                 worldIn.addFreshEntity(ss);
                 
-                sender.playNotifySound(SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.2F, 1.45F);
+                SlashBlade.notifySound(sender, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.2F, 1.45F);
             });
         }
     }
@@ -161,7 +161,7 @@ public class SummonedSwordArts {
                         
                         boolean isMatch = true;
                         if (target instanceof LivingEntity) {
-                            isMatch = TargetSelector.lockon.test(sender, (LivingEntity) target);
+                            isMatch = TargetSelector.lockon.test(sender.level(), sender, (LivingEntity) target);
                         }
                         
                         if (target instanceof IShootable) {
@@ -239,13 +239,13 @@ public class SummonedSwordArts {
                     ss.setRoll(0);
                     ss.setDamage(powerLevel);
                     // force riding
-                    ss.startRiding(entity, true);
+                    ss.startRiding(entity, true, true);
                     
                     ss.setDelay(360 / count * i);
                     
                     worldIn.addFreshEntity(ss);
                     
-                    entity.playNotifySound(SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.2F,
+                    SlashBlade.notifySound(entity, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.2F,
                         1.45F);
                 }
             });
@@ -307,11 +307,11 @@ public class SummonedSwordArts {
                 ss.setRoll(0);
                 ss.setDamage(powerLevel);
                 // force riding
-                ss.startRiding(target, true);
+                ss.startRiding(target, true, true);
                 ss.setDelay(360 / count * i);
                 worldIn.addFreshEntity(ss);
                 
-                entity.playNotifySound(SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.2F,
+                SlashBlade.notifySound(entity, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.2F,
                     1.45F);
             }
         });
@@ -368,13 +368,13 @@ public class SummonedSwordArts {
                 ss.setRoll(0);
                 ss.setDamage(powerLevel);
                 // force riding
-                ss.startRiding(entity, true);
+                ss.startRiding(entity, true, true);
                 
                 ss.setDelay(i);
                 
                 worldIn.addFreshEntity(ss);
                 
-                entity.playNotifySound(SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.2F,
+                SlashBlade.notifySound(entity, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.2F,
                     1.45F);
             }
         });
@@ -437,7 +437,7 @@ public class SummonedSwordArts {
                 ss.setRoll(0);
                 ss.setDamage(powerLevel);
                 // force riding
-                ss.startRiding(entity, true);
+                ss.startRiding(entity, true, true);
                 
                 ss.setDelay(0);
                 
@@ -460,7 +460,7 @@ public class SummonedSwordArts {
                     ss.setRoll(0);
                     ss.setDamage(powerLevel);
                     // force riding
-                    ss.startRiding(entity, true);
+                    ss.startRiding(entity, true, true);
                     
                     ss.setDelay(i);
                     
@@ -470,7 +470,7 @@ public class SummonedSwordArts {
                     
                     worldIn.addFreshEntity(ss);
                     
-                    entity.playNotifySound(SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.2F,
+                    SlashBlade.notifySound(entity, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.2F,
                         1.45F);
                 }
             }

@@ -8,14 +8,14 @@ import net.minecraft.core.Registry;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Drowned;
-import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.entity.monster.ZombifiedPiglin;
+import net.minecraft.world.entity.monster.zombie.Drowned;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 
-@EventBusSubscriber(modid = SlashBlade.MODID)
+@EventBusSubscriber(modid = SlashBlade.AIC_ID)
 public class EntitySpawnEventHandler {
     @SubscribeEvent
     public static void onMobSpawn(FinalizeSpawnEvent event) {
@@ -33,7 +33,7 @@ public class EntitySpawnEventHandler {
         
         Registry<SlashBladeDefinition> bladeRegistry = SlashBlade
             .getSlashBladeDefinitionRegistry(event.getEntity().level());
-        if (!bladeRegistry.containsKey(SlashBladeBuiltInRegistry.SABIGATANA.location())) {
+        if (!bladeRegistry.containsKey(SlashBladeBuiltInRegistry.SABIGATANA.identifier())) {
             return;
         }
         
@@ -42,9 +42,9 @@ public class EntitySpawnEventHandler {
         if (rngResult < SlashBladeConfig.BROKEN_SABIGATANA_SPAWN_CHANCE.get() * difficultyMultiplier) {
             SlashBladeDefinition slashBladeDefinition;
             if (rngResult < SlashBladeConfig.SABIGATANA_SPAWN_CHANCE.get() * difficultyMultiplier) {
-                slashBladeDefinition = bladeRegistry.get(SlashBladeBuiltInRegistry.SABIGATANA.location());
+                slashBladeDefinition = bladeRegistry.getValue(SlashBladeBuiltInRegistry.SABIGATANA.identifier());
             } else {
-                slashBladeDefinition = bladeRegistry.get(SlashBladeBuiltInRegistry.SABIGATANA_BROKEN.location());
+                slashBladeDefinition = bladeRegistry.getValue(SlashBladeBuiltInRegistry.SABIGATANA_BROKEN.identifier());
             }
             if (slashBladeDefinition != null) {
                 entity.setItemSlot(EquipmentSlot.MAINHAND, slashBladeDefinition.getBlade(entity.registryAccess()));

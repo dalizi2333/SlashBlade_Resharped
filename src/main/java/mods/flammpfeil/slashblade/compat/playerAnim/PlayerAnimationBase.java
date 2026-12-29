@@ -1,23 +1,24 @@
 package mods.flammpfeil.slashblade.compat.playerAnim;
 
-import dev.kosmx.playerAnim.api.layered.IAnimation;
+import com.zigythebird.playeranimcore.animation.AnimationData;
+import com.zigythebird.playeranimcore.animation.layered.IAnimation;
 import mods.flammpfeil.slashblade.registry.combo.motion.RootMotionSettings;
 import mods.flammpfeil.slashblade.util.TimeValueHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 
 import javax.annotation.Nullable;
 import java.lang.ref.WeakReference;
 
 /**
- * playeranimator {@link IAnimation} 的抽象基类，与具体动画来源（MMD、其他骨骼动画）解耦。
+ * PAL {@link IAnimation} 的抽象基类，与具体动画来源（MMD、其他骨骼动画）解耦。
  * <p>
  * 承接与动画格式无关的通用状态机：播放/停止/计 tick、起止区间与循环、采样结果缓存、
- * 四肢混合开关、克隆模板。具体骨骼采样（{@link #get3DTransform(String, dev.kosmx.playerAnim.api.TransformType, float, dev.kosmx.playerAnim.core.util.Vec3f)}）
+ * 四肢混合开关、克隆模板。具体骨骼采样（{@link #get3DTransform(com.zigythebird.playeranimcore.bones.PlayerAnimBone)}）
  * 与每帧动画更新（{@link #updateAnimation(float)}）由子类实现。
  */
 public abstract class PlayerAnimationBase implements IAnimation {
-    protected final ResourceLocation loc;
+    protected final Identifier loc;
     protected final double start;
     protected final double end;
     protected final double span;
@@ -49,7 +50,7 @@ public abstract class PlayerAnimationBase implements IAnimation {
     protected float lastCachedPartial = -1.0f;
     protected boolean isRunning = true;
     
-    protected PlayerAnimationBase(ResourceLocation loc, double start, double end, boolean loop) {
+    protected PlayerAnimationBase(Identifier loc, double start, double end, boolean loop) {
         this.loc = loc;
         this.start = start;
         this.end = end;
@@ -59,18 +60,24 @@ public abstract class PlayerAnimationBase implements IAnimation {
         this.currentTick = 0;
     }
     
+    // The blade layer and the player must sample the same server action time,
+    // regardless of whether a motion packet arrived before or after this client's tick.
+    private long actionTime = Long.MIN_VALUE;
+
+    void follow(long time) {
+        actionTime = time;
+    }
+
     @Override
-    public void tick() {
-        if (this.isRunning) {
-            this.currentTick += this.speed;
-            
-            if (this.span <= this.currentTick) {
-                if (this.loop) {
-                    this.currentTick -= this.span;
-                } else {
-                    this.stop();
-                }
-            }
+    public void tick(AnimationData data) {
+        if (!isRunning) return;
+        LivingEntity player = getBoundEntity();
+        currentTick = player != null && actionTime != Long.MIN_VALUE
+                ? Math.max(0L, player.level().getGameTime() - actionTime) * speed
+                : currentTick + speed;
+        if (span <= currentTick) {
+            if (loop && span > 0) currentTick %= span;
+            else stop();
         }
     }
     
@@ -88,6 +95,7 @@ public abstract class PlayerAnimationBase implements IAnimation {
      * @param animTicks 初始动画 tick（允许非整数倍速偏移）
      */
     public void play(double animTicks) {
+        this.actionTime = Long.MIN_VALUE;
         this.currentTick = Math.max(0.0D, animTicks);
         this.lastCachedTick = -1.0D;
         this.lastCachedPartial = -1.0F;
@@ -202,7 +210,15 @@ public abstract class PlayerAnimationBase implements IAnimation {
     protected abstract PlayerAnimationBase createClone();
     
     @Override
-    public void setupAnim(float tickDelta) {
+    public void setupAnim(AnimationData data) {
+        float tickDelta = data.getPartialTick();
+        // PAL may tick before Level advances its game time. Re-sample the clock used by
+        // LayerSlashBlade at extraction without advancing the clip from a second draw.
+        LivingEntity player = getBoundEntity();
+        if (player != null && actionTime != Long.MIN_VALUE) {
+            currentTick = Math.max(0L, player.level().getGameTime() - actionTime) * speed;
+            if (loop && span > 0) currentTick %= span;
+        }
         if (this.currentTick == this.lastCachedTick
             && Float.floatToIntBits(tickDelta) == Float.floatToIntBits(this.lastCachedPartial)) {
             return;
@@ -210,7 +226,7 @@ public abstract class PlayerAnimationBase implements IAnimation {
         this.lastCachedTick = this.currentTick;
         this.lastCachedPartial = tickDelta;
         
-        this.updateAnimation((float) (tickDelta * this.speed));
+        this.updateAnimation(tickDelta);
     }
     
     protected abstract void updateAnimation(float tickDelta);

@@ -2,45 +2,42 @@ package mods.flammpfeil.slashblade.event.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.function.Function;
 
-@OnlyIn(Dist.CLIENT)
 public class RenderOverrideEvent extends Event implements ICancellableEvent {
     ItemStack stack;
     WavefrontObject model;
     String target;
-    ResourceLocation texture;
+    Identifier texture;
 
     PoseStack matrixStack;
-    MultiBufferSource buffer;
+    SubmitNodeCollector buffer;
 
     WavefrontObject originalModel;
     String originalTarget;
-    ResourceLocation originalTexture;
+    Identifier originalTexture;
 
     int packedLightIn;
-    Function<ResourceLocation, RenderType> getRenderType;
+    Function<Identifier, RenderType> getRenderType;
     boolean enableEffect;
 
-    public ResourceLocation getTexture() {
+    public Identifier getTexture() {
         return texture;
     }
 
-    public void setTexture(ResourceLocation texture) {
+    public void setTexture(Identifier texture) {
         this.texture = texture;
     }
 
-    public ResourceLocation getOriginalTexture() {
+    public Identifier getOriginalTexture() {
         return originalTexture;
     }
 
@@ -76,7 +73,7 @@ public class RenderOverrideEvent extends Event implements ICancellableEvent {
         return matrixStack;
     }
 
-    public MultiBufferSource getBuffer() {
+    public SubmitNodeCollector getBuffer() {
         return buffer;
     }
 
@@ -88,11 +85,11 @@ public class RenderOverrideEvent extends Event implements ICancellableEvent {
         this.packedLightIn = packedLightIn;
     }
 
-    public Function<ResourceLocation, RenderType> getGetRenderType() {
+    public Function<Identifier, RenderType> getGetRenderType() {
         return getRenderType;
     }
 
-    public void setGetRenderType(Function<ResourceLocation, RenderType> getRenderType) {
+    public void setGetRenderType(Function<Identifier, RenderType> getRenderType) {
         this.getRenderType = getRenderType;
     }
 
@@ -104,8 +101,8 @@ public class RenderOverrideEvent extends Event implements ICancellableEvent {
         this.enableEffect = enableEffect;
     }
 
-    public RenderOverrideEvent(ItemStack stack, WavefrontObject model, String target, ResourceLocation texture,
-                               PoseStack matrixStack, MultiBufferSource buffer, int packedLightIn, Function<ResourceLocation, RenderType> getRenderType, boolean enableEffect) {
+    public RenderOverrideEvent(ItemStack stack, WavefrontObject model, String target, Identifier texture,
+                               PoseStack matrixStack, SubmitNodeCollector buffer, int packedLightIn, Function<Identifier, RenderType> getRenderType, boolean enableEffect) {
         super();
         this.stack = stack;
         this.originalModel = this.model = model;
@@ -120,7 +117,7 @@ public class RenderOverrideEvent extends Event implements ICancellableEvent {
     }
 
     public static RenderOverrideEvent onRenderOverride(ItemStack stack, WavefrontObject model, String target,
-                                                       ResourceLocation texture, PoseStack matrixStack, MultiBufferSource buffer, int packedLightIn, Function<ResourceLocation, RenderType> getRenderType, boolean enableEffect) {
+                                                       Identifier texture, PoseStack matrixStack, SubmitNodeCollector buffer, int packedLightIn, Function<Identifier, RenderType> getRenderType, boolean enableEffect) {
         RenderOverrideEvent event = new RenderOverrideEvent(stack, model, target, texture, matrixStack, buffer, packedLightIn, getRenderType, enableEffect);
         NeoForge.EVENT_BUS.post(event);
         return event;

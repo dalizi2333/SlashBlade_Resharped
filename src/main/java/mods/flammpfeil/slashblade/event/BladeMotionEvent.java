@@ -1,20 +1,20 @@
 package mods.flammpfeil.slashblade.event;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
 
 public class BladeMotionEvent extends Event implements ICancellableEvent {
     private final LivingEntity entity;
-    private ResourceLocation combo;
+    private Identifier combo;
     private long actionTime;
     
-    public BladeMotionEvent(LivingEntity entity, ResourceLocation combo) {
+    public BladeMotionEvent(LivingEntity entity, Identifier combo) {
         this(entity, combo, entity.level().getGameTime());
     }
     
-    public BladeMotionEvent(LivingEntity entity, ResourceLocation combo, long actionTime) {
+    public BladeMotionEvent(LivingEntity entity, Identifier combo, long actionTime) {
         this.entity = entity;
         this.combo = combo;
         this.actionTime = actionTime;
@@ -24,11 +24,11 @@ public class BladeMotionEvent extends Event implements ICancellableEvent {
         return entity;
     }
     
-    public ResourceLocation getCombo() {
+    public Identifier getCombo() {
         return this.combo;
     }
     
-    public void setCombo(ResourceLocation combo) {
+    public void setCombo(Identifier combo) {
         this.combo = combo;
     }
     

@@ -25,11 +25,8 @@ public class EntityHeavyRainSwords extends EntityAbstractSummonedSword {
         
         this.setPierce((byte) 5);
         
-        CompoundTag compoundtag = this.getPersistentData();
-        ListTag listtag = compoundtag.getList("CustomPotionEffects", 9);
-        MobEffectInstance mobeffectinstance = new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 10);
-        listtag.add(mobeffectinstance.save());
-        this.getPersistentData().put("CustomPotionEffects", listtag);
+        getPersistentData().store("CustomPotionEffects", MobEffectInstance.CODEC.listOf(),
+                java.util.List.of(new MobEffectInstance(MobEffects.SLOWNESS, 20, 10)));
         
     }
     
@@ -57,7 +54,7 @@ public class EntityHeavyRainSwords extends EntityAbstractSummonedSword {
                 if (getVehicle() == null) {
                     Entity owner = this.getOwner();
                     if (owner != null) {
-                        startRiding(owner, true);
+                        startRiding(owner, true, true);
                     }
                 }
             }

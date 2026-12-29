@@ -11,7 +11,7 @@ import mods.flammpfeil.slashblade.registry.ComboStateRegistry;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.util.AdvancementHelper;
 import mods.flammpfeil.slashblade.util.InputCommand;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -46,8 +46,8 @@ public class Guard {
         NeoForge.EVENT_BUS.register(this);
     }
     
-    static public final ResourceLocation ADVANCEMENT_GUARD = ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID, "abilities/guard");
-    static public final ResourceLocation ADVANCEMENT_GUARD_JUST = ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID,
+    static public final Identifier ADVANCEMENT_GUARD = Identifier.fromNamespaceAndPath(SlashBlade.MODID, "abilities/guard");
+    static public final Identifier ADVANCEMENT_GUARD_JUST = Identifier.fromNamespaceAndPath(SlashBlade.MODID,
         "abilities/guard_just");
     
     final static EnumSet<InputCommand> move = EnumSet.of(InputCommand.FORWARD, InputCommand.BACK, InputCommand.LEFT,
@@ -136,8 +136,8 @@ public class Guard {
             }
             
             boolean inMotion = slashBlade.filter(s -> {
-                ResourceLocation current = s.resolvCurrentComboState(victim);
-                ComboState currentCS = ComboStateRegistry.REGISTRY.get(current);
+                Identifier current = s.resolvCurrentComboState(victim);
+                ComboState currentCS = ComboStateRegistry.REGISTRY.getValue(current);
                 if (currentCS != null) {
                     return !current.equals(ComboStateRegistry.NONE.getId()) && current.equals(currentCS.getNext(victim));
                 }

@@ -4,19 +4,17 @@ import mods.flammpfeil.slashblade.SlashBlade;
 import mods.flammpfeil.slashblade.registry.SlashBladeItems;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.tags.ItemTagsProvider;
+import net.neoforged.neoforge.common.data.ItemTagsProvider;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
 
 public class SlashBladeItemTagProvider extends ItemTagsProvider {
     
-    public SlashBladeItemTagProvider(PackOutput output, CompletableFuture<Provider> provider, CompletableFuture<TagLookup<Block>> blockLookup,
-                                     @Nullable ExistingFileHelper existingFileHelper) {
-        super(output, provider, blockLookup, SlashBlade.MODID, existingFileHelper);
+    public SlashBladeItemTagProvider(PackOutput output, CompletableFuture<Provider> provider) {
+        super(output, provider, SlashBlade.MODID);
     }
     
     @Override

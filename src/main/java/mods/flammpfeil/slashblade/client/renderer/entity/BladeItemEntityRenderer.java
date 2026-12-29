@@ -9,35 +9,31 @@ import mods.flammpfeil.slashblade.client.renderer.util.BladeRenderState;
 import mods.flammpfeil.slashblade.client.renderer.util.MSAutoCloser;
 import mods.flammpfeil.slashblade.entity.BladeItemEntity;
 import mods.flammpfeil.slashblade.item.SwordType;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemEntityRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.EnumSet;
 
-public class BladeItemEntityRenderer extends ItemEntityRenderer {
+public class BladeItemEntityRenderer extends BladeEntityRenderer<BladeItemEntity> {
     public BladeItemEntityRenderer(EntityRendererProvider.Context context) {
         super(context);
     }
     
     @Override
-    public void render(ItemEntity itemIn, float entityYRot, float partialTick, PoseStack matrixStackIn,
-                       MultiBufferSource bufferIn, int packedLightIn) {
+    public void render(BladeItemEntity itemIn, float entityYRot, float partialTick, PoseStack matrixStackIn,
+                       SubmitNodeCollector bufferIn, int packedLightIn) {
         this.shadowRadius = 0;
         
         if (!itemIn.getItem().isEmpty()) {
             renderBlade(itemIn, entityYRot, partialTick, matrixStackIn, bufferIn, packedLightIn);
-        } else {
-            partialTick = (float) (itemIn.bobOffs * 20.0 - (double) itemIn.getAge());
-            super.render(itemIn, entityYRot, partialTick, matrixStackIn, bufferIn, packedLightIn);
         }
     }
     
     private void renderBlade(ItemEntity itemIn, float entityYRot, float partialTick, PoseStack matrixStackIn,
-                             MultiBufferSource bufferIn, int packedLightIn) {
+                             SubmitNodeCollector bufferIn, int packedLightIn) {
         if (itemIn instanceof BladeItemEntity bladeItem) {
             try (MSAutoCloser ignored = MSAutoCloser.pushMatrix(matrixStackIn)) {
                 matrixStackIn.mulPose(Axis.YP.rotationDegrees(entityYRot));
@@ -45,11 +41,10 @@ public class BladeItemEntityRenderer extends ItemEntityRenderer {
                 ItemStack current = itemIn.getItem();
                 
                 EnumSet<SwordType> types = SwordType.from(current);
-                itemIn.getPersistentData();
-                var state = BladeStateAccess.of(current);
-                ResourceLocation modelLocation = state
+                    var state = BladeStateAccess.of(current);
+                Identifier modelLocation = state
                     .map((s) -> s.getModel().orElseGet(bladeItem::getModel)).orElseGet(bladeItem::getModel);
-                ResourceLocation textureLocation = state
+                Identifier textureLocation = state
                     .map((s) -> s.getTexture().orElseGet(bladeItem::getTexture))
                     .orElseGet(bladeItem::getTexture);
                 
@@ -135,34 +130,4 @@ public class BladeItemEntityRenderer extends ItemEntityRenderer {
         // todo: fire render override?
     }
     
-    /*
-     * @Override public void doRenderShadowAndFire(Entity entityIn, double x, double
-     * y, double z, float yaw, float partialTicks) {
-     *
-     * matrixStackIn.enableBlend(); matrixStackIn.blendFuncSeparate(
-     * matrixStackIn.SourceFactor.SRC_COLOR, matrixStackIn.DestFactor.ONE ,
-     * matrixStackIn.SourceFactor.ONE, matrixStackIn.DestFactor.ZERO);
-     *
-     * matrixStackIn.pushMatrix(); matrixStackIn.translatef((float)x, (float)y,
-     * (float)z); matrixStackIn.scaled(1.4,1.8, 1.4);
-     * matrixStackIn.translatef((float)-x, (float)-y, (float)-z);
-     *
-     * //core super.doRenderShadowAndFire(entityIn, x, y, z, yaw, partialTicks);
-     *
-     *
-     * //dark fire matrixStackIn.blendFuncSeparate(
-     * matrixStackIn.SourceFactor.SRC_ALPHA, matrixStackIn.DestFactor.ONE ,
-     * matrixStackIn.SourceFactor.ONE, matrixStackIn.DestFactor.ZERO);
-     * matrixStackIn.translatef((float)x, (float)y, (float)z);
-     * matrixStackIn.scaled(1.5,1.6,1.5); matrixStackIn.translatef((float)-x,
-     * (float)-y, (float)-z); super.doRenderShadowAndFire(entityIn, x, y, z, yaw,
-     * partialTicks); matrixStackIn.blendEquation(GL14.GL_FUNC_REVERSE_SUBTRACT);
-     * super.doRenderShadowAndFire(entityIn, x, y, z, yaw, partialTicks);
-     *
-     *
-     * matrixStackIn.popMatrix(); matrixStackIn.blendEquation(GL14.GL_FUNC_ADD);
-     * matrixStackIn.blendFuncSeparate(GL11.GL_SRC_ALPHA,
-     * GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-     * matrixStackIn.disableBlend(); }
-     */
 }

@@ -1,9 +1,16 @@
 package mods.flammpfeil.slashblade.compat.playerAnim;
 
 import com.google.common.collect.Maps;
-import dev.kosmx.playerAnim.api.layered.AnimationStack;
-import dev.kosmx.playerAnim.api.layered.IAnimation;
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.zigythebird.playeranim.api.PlayerAnimationFactory;
+import com.zigythebird.playeranimcore.animation.AnimationData;
+import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
+import com.zigythebird.playeranimcore.animation.layered.IAnimation;
+import com.zigythebird.playeranim.api.PlayerAnimationAccess;
+import mods.flammpfeil.slashblade.capability.slashblade.SlashBladeDataComponents;
+import mods.flammpfeil.slashblade.item.ItemSlashBlade;
+import mods.flammpfeil.slashblade.registry.combo.BladePoseSpace;
+import net.minecraft.world.entity.LivingEntity;
 import mods.flammpfeil.slashblade.SlashBlade;
 import mods.flammpfeil.slashblade.event.BladeMotionEvent;
 import mods.flammpfeil.slashblade.event.client.PlayerAnimationInitEvent;
@@ -13,7 +20,7 @@ import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import mods.flammpfeil.slashblade.registry.combo.motion.RootMotionApplier;
 import mods.flammpfeil.slashblade.registry.combo.motion.RootMotionSettings;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModLoader;
@@ -25,11 +32,11 @@ import java.util.function.Supplier;
 
 /**
  * 玩家动画覆盖器：监听 {@link BladeMotionEvent}，将 ComboState 对应的动画注入
- * playeranimator 的 {@link AnimationStack} 第 0 层。
+ * PAL 的独立刀剑层，保留其他模组注册的动作。
  */
 public class PlayerAnimationOverrider {
     @Nullable
-    private Map<ResourceLocation, Supplier<IAnimation>> animation = null;
+    private Map<Identifier, Supplier<IAnimation>> animation = null;
     
     private static final class SingletonHolder {
         private static final PlayerAnimationOverrider instance = new PlayerAnimationOverrider();
@@ -42,14 +49,99 @@ public class PlayerAnimationOverrider {
     private PlayerAnimationOverrider() {
     }
     
+    public static final Identifier LAYER = SlashBlade.prefix("combo_motion");
+
     public void register() {
+        // PAL owns these layers for the lifetime of each avatar, including remote avatars.
+        PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 97,
+                avatar -> avatar instanceof AbstractClientPlayer player ? new Slot(player) : null);
         NeoForge.EVENT_BUS.register(this);
     }
+
+    @Nullable
+    private static Slot slot(LivingEntity entity) {
+        if (entity instanceof AbstractClientPlayer player
+                && PlayerAnimationAccess.getPlayerAnimationLayer(player, LAYER) instanceof Slot layer
+                && layer.isActive()) return layer;
+        return null;
+    }
+
+    public static boolean holdsBlade(LivingEntity entity) {
+        Slot layer = slot(entity);
+        return layer != null && layer.clip instanceof VmdAnimation clip && clip.heldStrike;
+    }
+
+    public static boolean active(LivingEntity entity) {
+        return slot(entity) != null;
+    }
+
+    public static boolean applyBladeSpace(PoseStack pose, LivingEntity entity, BladePoseSpace space, boolean firstPerson) {
+        Slot layer = slot(entity);
+        if (layer == null) return false;
+        // The hand path skips LivingEntityRenderer, so it never inherits the avatar root.
+        if (!firstPerson && space != BladePoseSpace.PLAYER_BODY && layer.bodySampled) {
+            layer.body.undo(pose);
+        }
+        return true;
+    }
+
+    private static final class Slot implements IAnimation {
+        private final AbstractClientPlayer player;
+        private final BladeBodyTransform body = new BladeBodyTransform();
+        @Nullable private IAnimation clip;
+        private boolean bodySampled;
+        private long actionTime;
+
+        private Slot(AbstractClientPlayer player) {
+            this.player = player;
+        }
+
+        private void clear() {
+            clip = null;
+            bodySampled = false;
+        }
+
+        @Override
+        public boolean canRemove() {
+            return false;
+        }
+
+        @Override
+        public boolean isActive() {
+            if (clip == null || !clip.isActive()) return false;
+            var held = player.getMainHandItem();
+            if (!(held.getItem() instanceof ItemSlashBlade)) return false;
+            var state = held.get(SlashBladeDataComponents.BLADE_RUNTIME_STATE.get());
+            return state != null && actionTime == state.lastActionTime();
+        }
+
+        @Override
+        public void tick(AnimationData data) {
+            if (clip == null) return;
+            if (isActive()) clip.tick(data);
+            if (!isActive()) clear();
+        }
+
+        @Override
+        public void setupAnim(AnimationData data) {
+            if (isActive()) clip.setupAnim(data);
+        }
+
+        @Override
+        public void get3DTransform(PlayerAnimBone bone) {
+            if (!isActive()) return;
+            clip.get3DTransform(bone);
+            if ("body".equals(bone.name)) {
+                body.capture(bone.position, bone.rotation);
+                bodySampled = true;
+            }
+        }
+    }
     
-    private static final ResourceLocation MotionLocation = ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID,
+    private static final Identifier MotionLocation = Identifier.fromNamespaceAndPath(SlashBlade.MODID,
         "model/pa/player_motion.vmd");
     
-    public Map<ResourceLocation, Supplier<IAnimation>> getAnimation() {
+    public Map<Identifier, Supplier<IAnimation>> getAnimation() {
         if (this.animation == null) {
             this.animation = this.initAnimations();
         }
@@ -62,16 +154,16 @@ public class PlayerAnimationOverrider {
             return;
         }
         
-        AnimationStack animationStack = PlayerAnimationAccess.getPlayerAnimLayer(player);
+        if (!(PlayerAnimationAccess.getPlayerAnimationLayer(player, LAYER) instanceof Slot slot)) return;
+        slot.clear();
         
         Supplier<IAnimation> supplier = this.getAnimation().get(event.getCombo());
         
         if (supplier != null) {
             IAnimation animation = supplier.get();
-            ComboState combo = ComboStateRegistry.REGISTRY.get(event.getCombo());
+            ComboState combo = ComboStateRegistry.REGISTRY.getValue(event.getCombo());
             int lagTicks = Mth.floor(Math.max(0L, player.level().getGameTime() - event.getActionTime()));
             double priorOrigin = RootMotionApplier.getInstance().getClientVisualOriginFrame(player);
-            animationStack.removeLayer(0);
             if (animation instanceof PlayerAnimationBase base) {
                 double speed = 1.0D;
                 if (combo != null) {
@@ -98,14 +190,16 @@ public class PlayerAnimationOverrider {
                 }
                 base.bindEntity(player);
                 base.play((double) lagTicks * speed);
+                base.follow(event.getActionTime());
             }
-            animationStack.addAnimLayer(0, animation);
+            slot.actionTime = event.getActionTime();
+            slot.clip = animation;
         }
         
     }
     
-    private Map<ResourceLocation, Supplier<IAnimation>> initAnimations() {
-        Map<ResourceLocation, Supplier<IAnimation>> map = Maps.newHashMap();
+    private Map<Identifier, Supplier<IAnimation>> initAnimations() {
+        Map<Identifier, Supplier<IAnimation>> map = Maps.newHashMap();
         
         map.put(ComboStateRegistry.PIERCING.getId(), () -> new VmdAnimation(DefaultResources.testPLLocation, 1, 90, false));
         map.put(ComboStateRegistry.PIERCING_JUST.getId(), () -> new VmdAnimation(DefaultResources.testPLLocation, 34, 90, false));
@@ -113,10 +207,10 @@ public class PlayerAnimationOverrider {
         // guard
         map.put(ComboStateRegistry.COMBO_A1_END2.getId(), () -> new VmdAnimation(MotionLocation, 21, 41, false));
         
-        map.put(ComboStateRegistry.COMBO_A1.getId(), () -> new VmdAnimation(MotionLocation, 1, 41, false));
-        map.put(ComboStateRegistry.COMBO_A2.getId(), () -> new VmdAnimation(MotionLocation, 100, 151, false));
+        map.put(ComboStateRegistry.COMBO_A1.getId(), () -> new VmdAnimation(MotionLocation, 1, 41, false).withGrip());
+        map.put(ComboStateRegistry.COMBO_A2.getId(), () -> new VmdAnimation(MotionLocation, 100, 151, false).withGrip());
         map.put(ComboStateRegistry.COMBO_C.getId(), () -> new VmdAnimation(MotionLocation, 400, 488, false));
-        map.put(ComboStateRegistry.COMBO_A3.getId(), () -> new VmdAnimation(MotionLocation, 200, 306, false));
+        map.put(ComboStateRegistry.COMBO_A3.getId(), () -> new VmdAnimation(MotionLocation, 200, 306, false).withGrip());
         map.put(ComboStateRegistry.COMBO_A4.getId(), () -> new VmdAnimation(MotionLocation, 500, 608, false));
         
         map.put(ComboStateRegistry.COMBO_A4_EX.getId(), () -> new VmdAnimation(MotionLocation, 800, 894, false));

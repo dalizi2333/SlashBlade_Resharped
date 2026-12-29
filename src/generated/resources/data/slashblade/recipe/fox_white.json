@@ -3,11 +3,9 @@
   "blade": "slashblade:fox_white",
   "category": "equipment",
   "key": {
-    "B": {
-      "item": "minecraft:blaze_powder"
-    },
+    "B": "minecraft:blaze_powder",
     "C": {
-      "type": "slashblade:blade",
+      "neoforge:ingredient_type": "slashblade:blade",
       "items": [
         "slashblade:slashblade"
       ],
@@ -20,21 +18,11 @@
         "name": "slashblade:ruby"
       }
     },
-    "E": {
-      "tag": "c:obsidians"
-    },
-    "F": {
-      "tag": "c:feathers"
-    },
-    "Q": {
-      "item": "minecraft:quartz_block"
-    },
-    "S": {
-      "item": "slashblade:proudsoul_crystal"
-    },
-    "W": {
-      "tag": "c:crops/wheat"
-    }
+    "E": "#c:obsidians",
+    "F": "#c:feathers",
+    "Q": "minecraft:quartz_block",
+    "S": "slashblade:proudsoul_crystal",
+    "W": "#c:crops/wheat"
   },
   "pattern": [
     " EF",
@@ -42,7 +30,6 @@
     "WQ "
   ],
   "result": {
-    "count": 1,
     "id": "slashblade:slashblade"
   }
 }

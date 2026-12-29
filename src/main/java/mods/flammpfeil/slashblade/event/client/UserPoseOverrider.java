@@ -1,10 +1,14 @@
 package mods.flammpfeil.slashblade.event.client;
 
+import mods.flammpfeil.slashblade.client.renderer.layers.BladeLayer;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
+import mods.flammpfeil.slashblade.compat.playerAnim.PlayerAnimationOverrider;
+import net.neoforged.fml.ModList;
 import mods.flammpfeil.slashblade.registry.ComboStateRegistry;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
 import net.minecraft.util.Mth;
@@ -16,6 +20,7 @@ import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 public class UserPoseOverrider {
+    public static final boolean PAL = ModList.get().isLoaded("player_animation_library");
     
     private static final class SingletonHolder {
         private static final UserPoseOverrider instance = new UserPoseOverrider();
@@ -33,8 +38,10 @@ public class UserPoseOverrider {
     }
     
     @SubscribeEvent
-    public void onRenderPlayerEventPre(RenderLivingEvent.Pre<?, ?> event) {
-        ItemStack stack = event.getEntity().getMainHandItem();
+    public void onRenderPlayerEventPre(RenderLivingEvent.Pre<?, ?, ?> event) {
+        LivingEntity entity = BladeLayer.owner(event.getRenderState());
+        if (entity == null || (PAL && PlayerAnimationOverrider.active(entity))) return;
+        ItemStack stack = entity.getMainHandItem();
         
         if (stack.isEmpty()) {
             return;
@@ -44,7 +51,6 @@ public class UserPoseOverrider {
         }
         
         PoseStack poseStack = event.getPoseStack();
-        LivingEntity entity = event.getEntity();
         float partialTicks = event.getPartialTick();
         
         ISlashBladeState state = BladeStateAccess.of(stack).orElse(null);
@@ -149,7 +155,7 @@ public class UserPoseOverrider {
     }
     
     public static float getComboRotation(ISlashBladeState state, LivingEntity entity, int tickOffset) {
-        ComboState cs = ComboStateRegistry.REGISTRY.get(state.getComboSeq());
+        ComboState cs = ComboStateRegistry.REGISTRY.getValue(state.getComboSeq());
         if (cs == null) {
             return 0f;
         }

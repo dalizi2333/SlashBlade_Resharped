@@ -3,10 +3,8 @@ package mods.flammpfeil.slashblade.client.renderer.model.obj;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -74,18 +72,15 @@ public class Face {
         }
     }
     
-    @OnlyIn(Dist.CLIENT)
     public void addFaceForRender(VertexConsumer tessellator, PoseStack matrixStack, int light, int color) {
         PoseStack.Pose pose = matrixStack.last();
         addFaceForRender(tessellator, 0.0005F, pose.pose(), pose.normal(), light, color);
     }
     
-    @OnlyIn(Dist.CLIENT)
     public void addFaceForRender(VertexConsumer tessellator, float textureOffset, Matrix4f transform, int light, int color) {
         addFaceForRender(tessellator, textureOffset, transform, new Matrix3f(transform), light, color);
     }
     
-    @OnlyIn(Dist.CLIENT)
     public void addFaceForRender(VertexConsumer tessellator, float textureOffset, Matrix4f transform,
                                  Matrix3f normalTransform, int light, int color) {
         if (faceNormal == null) {
@@ -108,6 +103,9 @@ public class Face {
         for (int i = 0; i < vertices.length; ++i) {
             putVertex(tessellator, i, transform, normalTransform, textureOffset, averageU, averageV, light, color);
         }
+        if (vertices.length == 3) {
+            putVertex(tessellator, 2, transform, normalTransform, textureOffset, averageU, averageV, light, color);
+        }
     }
     
     void putVertex(VertexConsumer wr, int i, Matrix4f transform, Matrix3f normalTransform,
@@ -115,11 +113,11 @@ public class Face {
         float offsetU, offsetV;
         wr.addVertex(transform, vertices[i].x, vertices[i].y, vertices[i].z);
         
-        int alpha = FastColor.ARGB32.alpha(color);
+        int alpha = ARGB.alpha(color);
         if (Face.alphaOverride.equals(Face.alphaOverrideYZZ) && vertices[i].y == 0) {
             alpha = 0;
         }
-        wr.setColor(FastColor.ARGB32.red(color), FastColor.ARGB32.green(color), FastColor.ARGB32.blue(color), alpha);
+        wr.setColor(ARGB.red(color), ARGB.green(color), ARGB.blue(color), alpha);
         
         if ((textureCoordinates != null) && (textureCoordinates.length > 0)) {
             offsetU = texUSign != null && texUSign[i] ? -textureOffset : textureOffset;

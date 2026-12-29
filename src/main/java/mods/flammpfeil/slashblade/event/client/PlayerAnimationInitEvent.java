@@ -1,7 +1,7 @@
 package mods.flammpfeil.slashblade.event.client;
 
-import dev.kosmx.playerAnim.api.layered.IAnimation;
-import net.minecraft.resources.ResourceLocation;
+import com.zigythebird.playeranimcore.animation.layered.IAnimation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.Event;
 import net.neoforged.fml.event.IModBusEvent;
 
@@ -16,9 +16,9 @@ import java.util.function.Supplier;
  * 调用工厂 {@link Supplier#get()} 创建新的动画实例，已存在的绑定将被覆盖。
  */
 public class PlayerAnimationInitEvent extends Event implements IModBusEvent {
-    private final Map<ResourceLocation, Supplier<IAnimation>> animationMap;
+    private final Map<Identifier, Supplier<IAnimation>> animationMap;
     
-    public PlayerAnimationInitEvent(Map<ResourceLocation, Supplier<IAnimation>> animationMap) {
+    public PlayerAnimationInitEvent(Map<Identifier, Supplier<IAnimation>> animationMap) {
         this.animationMap = animationMap;
     }
     
@@ -32,7 +32,7 @@ public class PlayerAnimationInitEvent extends Event implements IModBusEvent {
      * @param comboStateId ComboState 的注册 id（{@code ComboStateRegistry.REGISTRY} 的 key）
      * @param factory      动画工厂
      */
-    public void register(ResourceLocation comboStateId, Supplier<IAnimation> factory) {
+    public void register(Identifier comboStateId, Supplier<IAnimation> factory) {
         this.animationMap.put(comboStateId, factory);
     }
 }

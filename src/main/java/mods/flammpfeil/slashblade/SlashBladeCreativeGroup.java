@@ -7,7 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -22,8 +22,8 @@ public class SlashBladeCreativeGroup {
             .title(Component.translatable("itemGroup.slashblade")).icon(() -> {
                 ItemStack stack = new ItemStack(SlashBladeItems.SLASHBLADE.get());
                 BladeStateAccess.of(stack).ifPresent(s -> {
-                    s.setModel(ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID, "model/named/yamato.obj"));
-                    s.setTexture(ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID, "model/named/yamato.png"));
+                    s.setModel(Identifier.fromNamespaceAndPath(SlashBlade.MODID, "model/named/yamato.obj"));
+                    s.setTexture(Identifier.fromNamespaceAndPath(SlashBlade.MODID, "model/named/yamato.png"));
                 });
                 return stack;
             }).displayItems((features, output) -> {
@@ -67,7 +67,7 @@ public class SlashBladeCreativeGroup {
 
     private static void fillSASpheres(CreativeModeTab.Output output) {
         SlashArtsRegistry.REGISTRY.forEach(slashArts -> {
-            ResourceLocation key = SlashArtsRegistry.REGISTRY.getKey(slashArts);
+            Identifier key = SlashArtsRegistry.REGISTRY.getKey(slashArts);
             if (slashArts.equals(SlashArtsRegistry.NONE.get()) || key == null) {
                 return;
             }

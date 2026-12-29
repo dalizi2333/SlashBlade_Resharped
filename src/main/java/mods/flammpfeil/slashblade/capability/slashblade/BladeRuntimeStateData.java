@@ -6,10 +6,10 @@ import mods.flammpfeil.slashblade.registry.ComboStateRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public record BladeRuntimeStateData(
-    ResourceLocation comboSeq,
+    Identifier comboSeq,
     long lastActionTime,
     long lastProcessedComboTick,
     int targetEntityId,
@@ -28,7 +28,7 @@ public record BladeRuntimeStateData(
     );
 
     public static final Codec<BladeRuntimeStateData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-        ResourceLocation.CODEC.fieldOf("comboSeq").forGetter(BladeRuntimeStateData::comboSeq),
+        Identifier.CODEC.fieldOf("comboSeq").forGetter(BladeRuntimeStateData::comboSeq),
         Codec.LONG.fieldOf("lastActionTime").forGetter(BladeRuntimeStateData::lastActionTime),
         Codec.LONG.fieldOf("lastProcessedComboTick").forGetter(BladeRuntimeStateData::lastProcessedComboTick),
         Codec.INT.fieldOf("targetEntityId").forGetter(BladeRuntimeStateData::targetEntityId),

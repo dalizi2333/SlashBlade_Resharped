@@ -8,27 +8,22 @@ import mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject;
 import mods.flammpfeil.slashblade.client.renderer.util.BladeRenderState;
 import mods.flammpfeil.slashblade.client.renderer.util.MSAutoCloser;
 import mods.flammpfeil.slashblade.entity.EntityJudgementCut;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.awt.*;
 
-@OnlyIn(Dist.CLIENT)
-public class JudgementCutRenderer<T extends EntityJudgementCut> extends EntityRenderer<T> {
+public class JudgementCutRenderer<T extends EntityJudgementCut> extends BladeEntityRenderer<T> {
     
-    static private final ResourceLocation modelLocation = ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID,
+    static private final Identifier modelLocation = Identifier.fromNamespaceAndPath(SlashBlade.MODID,
         "model/util/slashdim.obj");
-    static private final ResourceLocation textureLocation = ResourceLocation.fromNamespaceAndPath(SlashBlade.MODID,
+    static private final Identifier textureLocation = Identifier.fromNamespaceAndPath(SlashBlade.MODID,
         "model/util/slashdim.png");
     
-    @Override
-    public ResourceLocation getTextureLocation(T entity) {
+    public Identifier getTextureLocation(T entity) {
         return textureLocation;
     }
     
@@ -38,7 +33,7 @@ public class JudgementCutRenderer<T extends EntityJudgementCut> extends EntityRe
     
     @Override
     public void render(T entity, float entityYRot, float partialTick, PoseStack matrixStackIn,
-                       MultiBufferSource bufferIn, int packedLightIn) {
+                       SubmitNodeCollector bufferIn, int packedLightIn) {
         
         try (MSAutoCloser ignored = MSAutoCloser.pushMatrix(matrixStackIn)) {
             

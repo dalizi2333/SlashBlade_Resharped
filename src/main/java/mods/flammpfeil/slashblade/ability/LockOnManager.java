@@ -21,7 +21,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-@EventBusSubscriber(modid = SlashBlade.MODID)
+@EventBusSubscriber(modid = SlashBlade.AIC_ID)
 public class LockOnManager {
     @SubscribeEvent
     public static void onInputChange(InputCommandEvent event) {
@@ -62,7 +62,7 @@ public class LockOnManager {
                 boolean isMatch = false;
                 
                 if (target instanceof LivingEntity) {
-                    isMatch = TargetSelector.lockon.test(player, (LivingEntity) target);
+                    isMatch = TargetSelector.lockon.test(player.level(), player, (LivingEntity) target);
                 }
                 
                 return isMatch;

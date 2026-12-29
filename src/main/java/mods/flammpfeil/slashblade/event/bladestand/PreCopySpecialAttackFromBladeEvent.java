@@ -2,27 +2,27 @@ package mods.flammpfeil.slashblade.event.bladestand;
 
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.event.SlashBladeEvent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.ICancellableEvent;
 
 public class PreCopySpecialAttackFromBladeEvent extends SlashBladeEvent implements ICancellableEvent {
-    private ResourceLocation SAKey;
+    private Identifier SAKey;
     private int shrinkCount = 0;
     private final SlashBladeEvent.BladeStandAttackEvent originalEvent;
     
-    public PreCopySpecialAttackFromBladeEvent(ItemStack blade, ISlashBladeState state, ResourceLocation SAKey,
+    public PreCopySpecialAttackFromBladeEvent(ItemStack blade, ISlashBladeState state, Identifier SAKey,
                                               SlashBladeEvent.BladeStandAttackEvent originalEvent) {
         super(blade, state);
         this.SAKey = SAKey;
         this.originalEvent = originalEvent;
     }
     
-    public ResourceLocation getSAKey() {
+    public Identifier getSAKey() {
         return SAKey;
     }
     
-    public ResourceLocation setSAKey(ResourceLocation SAKey) {
+    public Identifier setSAKey(Identifier SAKey) {
         this.SAKey = SAKey;
         return SAKey;
     }

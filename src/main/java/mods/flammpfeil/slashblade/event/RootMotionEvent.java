@@ -2,7 +2,7 @@ package mods.flammpfeil.slashblade.event;
 
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.registry.combo.ComboState;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -23,7 +23,7 @@ public class RootMotionEvent extends SlashBladeEvent implements ICancellableEven
     /**
      * 当前正在播放的 {@link ComboState} 注册 ID。
      */
-    protected final ResourceLocation comboId;
+    protected final Identifier comboId;
 
     /**
      * 当前正在播放的 {@link ComboState} 实例。
@@ -55,7 +55,7 @@ public class RootMotionEvent extends SlashBladeEvent implements ICancellableEven
         ItemStack blade,
         ISlashBladeState state,
         LivingEntity entity,
-        ResourceLocation comboId,
+        Identifier comboId,
         ComboState comboState,
         int elapsedTicks,
         Vec3 worldDelta
@@ -80,9 +80,9 @@ public class RootMotionEvent extends SlashBladeEvent implements ICancellableEven
     /**
      * 获取当前动作的注册 ID。
      *
-     * @return 动作 {@link ResourceLocation}
+     * @return 动作 {@link Identifier}
      */
-    public ResourceLocation getComboId() {
+    public Identifier getComboId() {
         return this.comboId;
     }
 

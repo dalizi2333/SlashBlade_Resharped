@@ -9,20 +9,20 @@ import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import mods.flammpfeil.slashblade.item.SwordType;
 import mods.flammpfeil.slashblade.registry.slashblade.EnchantmentDefinition;
-import net.minecraft.Util;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Util;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public record RequestDefinition(ResourceLocation name, int proudSoulCount, int killCount, int refineCount,
+public record RequestDefinition(Identifier name, int proudSoulCount, int killCount, int refineCount,
                                 List<EnchantmentDefinition> enchantments, List<SwordType> defaultType) {
-    public static final ResourceLocation EMPTY_NAME = SlashBlade.prefix("none");
+    public static final Identifier EMPTY_NAME = SlashBlade.prefix("none");
     
     public static final Codec<RequestDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.optionalFieldOf("name", EMPTY_NAME)
+            Identifier.CODEC.optionalFieldOf("name", EMPTY_NAME)
                 .forGetter(RequestDefinition::name),
             Codec.INT.optionalFieldOf("proud_soul", 0).forGetter(RequestDefinition::proudSoulCount),
             Codec.INT.optionalFieldOf("kill", 0).forGetter(RequestDefinition::killCount),
@@ -100,7 +100,7 @@ public record RequestDefinition(ResourceLocation name, int proudSoulCount, int k
     }
     
     public static class Builder {
-        private ResourceLocation name;
+        private Identifier name;
         private int proudCount;
         private int killCount;
         private int refineCount;
@@ -120,7 +120,7 @@ public record RequestDefinition(ResourceLocation name, int proudSoulCount, int k
             return new Builder();
         }
         
-        public Builder name(ResourceLocation name) {
+        public Builder name(Identifier name) {
             this.name = name;
             return this;
         }

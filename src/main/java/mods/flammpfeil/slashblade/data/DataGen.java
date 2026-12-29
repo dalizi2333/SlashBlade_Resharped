@@ -16,28 +16,26 @@ import net.minecraft.data.tags.TagsProvider;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
-@EventBusSubscriber(modid = SlashBlade.MODID)
+@EventBusSubscriber(modid = SlashBlade.AIC_ID)
 public class DataGen {
     @SubscribeEvent
-    public static void dataGen(GatherDataEvent event) {
+    public static void dataGen(GatherDataEvent.Client event) {
         DataGenerator dataGenerator = event.getGenerator();
         CompletableFuture<Provider> lookupProvider = event.getLookupProvider();
         PackOutput packOutput = dataGenerator.getPackOutput();
-        ExistingFileHelper existingFileHelper = event.getExistingFileHelper();
         final RegistrySetBuilder bladeBuilder = new RegistrySetBuilder().add(SlashBladeDefinition.REGISTRY_KEY,
             SlashBladeBuiltInRegistry::registerAll);
         
         final RegistrySetBuilder bladeDropBuilder = new RegistrySetBuilder().add(EntityDropEntry.REGISTRY_KEY,
             SlashBladeEntityDropBuiltInRegistry::registerAll);
         
-        dataGenerator.addProvider(event.includeServer(), new SlashBladeRecipeProvider(packOutput, lookupProvider));
-        dataGenerator.addProvider(event.includeServer(),
+        dataGenerator.addProvider(true, new SlashBladeRecipeProvider.Runner(packOutput, lookupProvider));
+        dataGenerator.addProvider(true,
             new DatapackBuiltinEntriesProvider(packOutput, lookupProvider, bladeBuilder, Set.of("minecraft", SlashBlade.MODID)) {
                 
                 @Override
@@ -46,7 +44,7 @@ public class DataGen {
                 }
                 
             });
-        dataGenerator.addProvider(event.includeServer(), new DatapackBuiltinEntriesProvider(packOutput, lookupProvider,
+        dataGenerator.addProvider(true, new DatapackBuiltinEntriesProvider(packOutput, lookupProvider,
             bladeDropBuilder, Set.of(SlashBlade.MODID)) {
             
             @Override
@@ -55,14 +53,12 @@ public class DataGen {
             }
             
         });
-        dataGenerator.addProvider(event.includeServer(),
-            new SlashBladeEntityTypeTagProvider(packOutput, lookupProvider, SlashBlade.MODID, existingFileHelper));
+        dataGenerator.addProvider(true,
+            new SlashBladeEntityTypeTagProvider(packOutput, lookupProvider, SlashBlade.MODID));
         
-        var itemTagsProvider = new SlashBladeItemTagProvider(packOutput, lookupProvider,
-            CompletableFuture.completedFuture(TagsProvider.TagLookup.empty()),
-            existingFileHelper);
-        dataGenerator.addProvider(event.includeServer(), itemTagsProvider);
-        dataGenerator.addProvider(event.includeServer(), new SlashBladeAdvancements(packOutput, lookupProvider, existingFileHelper));
+        var itemTagsProvider = new SlashBladeItemTagProvider(packOutput, lookupProvider);
+        dataGenerator.addProvider(true, itemTagsProvider);
+        dataGenerator.addProvider(true, new SlashBladeAdvancements(packOutput, lookupProvider));
     }
     
 }

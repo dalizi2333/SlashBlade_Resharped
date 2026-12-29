@@ -5,7 +5,7 @@ import com.google.common.collect.Range;
 import com.google.common.collect.RangeMap;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
 import mods.flammpfeil.slashblade.network.RankSyncMessage;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -130,7 +130,7 @@ public interface IConcentrationRank {
         
         ItemStack stack = user.getMainHandItem();
         
-        Optional<ResourceLocation> combo = BladeStateAccess.of(stack)
+        Optional<Identifier> combo = BladeStateAccess.of(stack)
             .map(s -> s.resolvCurrentComboState(user));
         
         float modifier = combo.map(this::getRankPointModifier).orElse(getRankPointModifier(src));
@@ -140,5 +140,5 @@ public interface IConcentrationRank {
     
     float getRankPointModifier(DamageSource ds);
     
-    float getRankPointModifier(ResourceLocation combo);
+    float getRankPointModifier(Identifier combo);
 }

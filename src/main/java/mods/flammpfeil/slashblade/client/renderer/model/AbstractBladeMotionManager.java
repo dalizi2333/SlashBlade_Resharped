@@ -4,7 +4,7 @@ import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import mods.flammpfeil.slashblade.SlashBlade;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.Executors;
@@ -12,7 +12,7 @@ import java.util.concurrent.Executors;
 /**
  * 动画数据（motion）缓存的抽象基类，与具体动画格式解耦。
  * <p>
- * 负责通用的缓存骨架：按 {@link ResourceLocation} 异步加载、失败回退默认动画、贴图重载时整体失效。
+ * 负责通用的缓存骨架：按 {@link Identifier} 异步加载、失败回退默认动画、贴图重载时整体失效。
  * 具体动画格式（如 MMD 的 {@code MmdVmdMotionMc}、其他骨骼动画）由子类实现加载逻辑。
  *
  * @param <T> 动画数据的具体类型
@@ -28,7 +28,7 @@ public abstract class AbstractBladeMotionManager<T> {
     /**
      * 动画缓存，容量 64，异步加载。
      */
-    protected LoadingCache<ResourceLocation, T> cache;
+    protected LoadingCache<Identifier, T> cache;
     
     /**
      * 构造缓存骨架并加载默认动画。
@@ -44,7 +44,7 @@ public abstract class AbstractBladeMotionManager<T> {
             .build(CacheLoader.asyncReloading(new CacheLoader<>() {
                 @SuppressWarnings("DataFlowIssue")
                 @Override
-                public T load(ResourceLocation key) {
+                public T load(Identifier key) {
                     try {
                         return AbstractBladeMotionManager.this.loadMotion(key);
                     } catch (Exception e) {
@@ -63,7 +63,7 @@ public abstract class AbstractBladeMotionManager<T> {
      * @return 加载成功的动画数据
      * @throws Exception 加载失败时抛出，由缓存骨架回退到默认动画
      */
-    protected abstract T loadMotion(ResourceLocation key) throws Exception;
+    protected abstract T loadMotion(Identifier key) throws Exception;
     
     /**
      * 加载默认动画；失败时返回 {@code null}（缓存骨架据此回退）。
@@ -94,7 +94,7 @@ public abstract class AbstractBladeMotionManager<T> {
      * @return 动画数据，可能为 {@code null}
      */
     @Nullable
-    public T getMotion(@Nullable ResourceLocation loc) {
+    public T getMotion(@Nullable Identifier loc) {
         if (loc != null) {
             try {
                 return this.cache.get(loc);
