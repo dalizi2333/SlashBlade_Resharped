@@ -1,5 +1,9 @@
 package mods.flammpfeil.slashblade;
 
+import dev.engine_room.flywheel.api.skin.ItemSkinInstance;
+import mods.flammpfeil.slashblade.item.ItemSlashBlade;
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import mods.flammpfeil.slashblade.ability.*;
 import mods.flammpfeil.slashblade.capability.concentrationrank.CapabilityConcentrationRank;
 import mods.flammpfeil.slashblade.capability.inputstate.CapabilityInputState;
@@ -32,6 +36,7 @@ import org.apache.logging.log4j.Logger;
 public class SlashBlade {
     public static final String MODID = "slashblade";
     public static final String AIC_ID = "slashblade_aic";
+    public static final Identifier SKIN = prefix("display");
     
     @SuppressWarnings("NotNullFieldNotInitialized")
     public static IEventBus MOD_EVENT_BUS;
@@ -53,6 +58,8 @@ public class SlashBlade {
     public static final Logger LOGGER = LogManager.getLogger();
     
     public SlashBlade(IEventBus modEventBus, ModContainer container) {
+        ItemSkinInstance.registerDisplayHost(SKIN, stack -> stack.getItem() instanceof ItemSlashBlade
+                ? BuiltInRegistries.ITEM.getKey(stack.getItem()) : null);
         SlashBlade.MOD_EVENT_BUS = modEventBus;
         
         container.registerConfig(ModConfig.Type.COMMON, SlashBladeConfig.COMMON_CONFIG);

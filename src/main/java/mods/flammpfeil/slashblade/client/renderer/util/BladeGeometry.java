@@ -2,6 +2,8 @@ package mods.flammpfeil.slashblade.client.renderer.util;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.engine_room.flywheel.api.skin.ItemSkinInstance;
+import dev.engine_room.flywheel.backend.actor.SessionParts;
 import dev.engine_room.flywheel.backend.actor.ActorMesh;
 import dev.engine_room.flywheel.backend.actor.ActorPose;
 import dev.engine_room.flywheel.backend.actor.ActorRenderer;
@@ -11,11 +13,14 @@ import mods.flammpfeil.slashblade.client.renderer.model.obj.Face;
 import mods.flammpfeil.slashblade.client.renderer.model.obj.GroupObject;
 import mods.flammpfeil.slashblade.event.client.RenderOverrideEvent;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.util.ARGB;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -35,6 +40,8 @@ import java.util.Map;
 public final class BladeGeometry {
     private static final boolean HOST = Boolean.getBoolean("slashblade.aic.host");
     private static BladeGeometry instance;
+    private final SessionParts skins = new SessionParts(SlashBlade.SKIN);
+    private long skinDraws, skinHost, skinLuminous, skinGlint, unmatched;
     private final Map<Key, Geometry> meshes = new HashMap<>();
     private final ActorPose pose = new ActorPose();
     private ActorRenderer renderer;
@@ -64,11 +71,86 @@ public final class BladeGeometry {
     }
 
     private void release() {
+        skins.releaseMeshes();
         meshes.values().forEach(Geometry::close);
         meshes.clear();
         if (renderer != null) renderer.close();
         renderer = null;
         level = null;
+    }
+
+    private static Identifier target(ItemStack stack) {
+        if (instance == null || !ItemSkinInstance.marked(stack)) return null;
+        var content = ItemSkinInstance.content(SlashBlade.SKIN, stack);
+        return content == null ? null : ItemSkinInstance.target(stack, SlashBlade.SKIN, content);
+    }
+
+    public static void identify(ItemStack stack, ItemStackRenderState state) {
+        var key = target(stack);
+        if (key == null) return;
+        var token = instance.skins.iconIdentity(key);
+        if (token != null) state.appendModelIdentityElement(token);
+    }
+
+    /** Preserve MMD hardpoints, custom render types, foil and the host's UV animation.
+     * Geometry is in 160 OBJ units per FWS unit, including the diagonal item_* icons. */
+    static boolean submitSkin(RenderOverrideEvent event, int color) {
+        var key = target(event.getStack());
+        if (key == null) return false;
+        var model = instance.skins.get(key);
+        if (model == null) return false;
+        String name = event.getTarget();
+        boolean glow = name.endsWith("_luminous");
+        String base = glow ? name.substring(0, name.length() - "_luminous".length()) : name;
+        switch (base) {
+            case "blade", "sheath", "blade_damaged", "blade_fragment", "item_blade", "item_damaged", "item_bladens" -> {}
+            default -> { return false; } // Attack effects and durability bars remain public.
+        }
+        // A lone glow group must never be layered over the public fallback for a missing body.
+        if (glow && model.slot(base) < 0) return false;
+        int slot = model.slot(name);
+        if (slot < 0) {
+            if (!glow) instance.unmatched++;
+            return glow;
+        }
+        var stack = event.getPoseStack();
+        stack.pushPose();
+        try {
+            stack.scale(160, 160, 160);
+            var type = event.getGetRenderType().apply(model.texture());
+            instance.skin(event, key, model, slot, type, color, glow, false);
+            if (event.getStack().hasFoil() && event.isEnableEffect())
+                instance.skin(event, key, model, slot, RenderTypes.entityGlint(), color, glow, true);
+        } finally {
+            stack.popPose();
+        }
+        return true;
+    }
+
+    private void skin(RenderOverrideEvent event, Identifier key, SessionParts.Model model, int slot, RenderType type,
+                      int color, boolean glow, boolean glint) {
+        var uv = new Vector4f(Face.uvOperator);
+        int light = event.getPackedLightIn();
+        event.getBuffer().submitCustomGeometry(event.getPoseStack(), type, (matrix, consumer) -> {
+            if (skins.get(key) != model) return; // revoked or replaced after extraction
+            if (glow) skinLuminous++;
+            if (!glint && direct(type) && draw(model.group(slot), matrix, type, model.texture(), uv, color, light) > 0) {
+                skinDraws++;
+                return;
+            }
+            if (glint) skinGlint++;
+            skinHost++;
+            model.write(slot, (x, y, z, u, v, nx, ny, nz) -> consumer.addVertex(matrix, x, y, z)
+                    .setColor(color).setUv(u * uv.x + uv.z, v * uv.y + uv.w)
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(matrix, nx, ny, nz));
+        });
+    }
+
+    public record SkinStats(SessionParts.Stats residency, long gpu, long host, long glow, long foil, long unmatched) {}
+
+    public static SkinStats skinStats() {
+        return new SkinStats(instance.skins.stats(), instance.skinDraws, instance.skinHost,
+                instance.skinLuminous, instance.skinGlint, instance.unmatched);
     }
 
     static void submit(RenderOverrideEvent event, GroupObject group, RenderType type, int color, boolean glint) {
@@ -84,25 +166,33 @@ public final class BladeGeometry {
         });
     }
 
+    private boolean direct(RenderType type) {
+        if (HOST || ShadersModHelper.isShaderPackInUse()) return false;
+        if (renderer == null) renderer = new ActorRenderer();
+        return type.pipeline().getStencilTest().isEmpty() && renderer.supports(type.pipeline());
+    }
+
     private boolean draw(Key key, PoseStack.Pose transform, RenderType type, Identifier texture, Vector4f uv,
                          int tint, int light) {
-        if (HOST || ShadersModHelper.isShaderPackInUse()) return false;
-        var pipeline = type.pipeline();
-        if (renderer == null) renderer = new ActorRenderer();
-        if (!pipeline.getStencilTest().isEmpty() || !renderer.supports(pipeline)) return false;
+        if (!direct(type)) return false;
         var mesh = meshes.computeIfAbsent(key, Geometry::new);
         mesh.lastUse = frame;
+        int count = draw(mesh.buffer, transform, type, texture, uv, tint, light);
+        draws += count;
+        if (key.group.name.endsWith("_luminous")) luminous += count;
+        if (!uv.equals(Face.uvDefaultOperator)) animated += count;
+        return count > 0;
+    }
+
+    private int draw(ActorMesh mesh, PoseStack.Pose transform, RenderType type, Identifier texture, Vector4f uv,
+                     int tint, int light) {
         pose.reset(1, ARGB.red(tint) / 255f, ARGB.green(tint) / 255f, ARGB.blue(tint) / 255f,
                 ARGB.alpha(tint) / 255f, light, OverlayTexture.NO_OVERLAY);
         pose.set(0, transform.pose(), transform.normal());
         pose.show(0);
         var image = Minecraft.getInstance().getTextureManager().getTexture(texture);
         var texMatrix = new Matrix4f().translation(uv.z, uv.w, 0).scale(uv.x, uv.y, 1);
-        int count = renderer.draw(mesh.buffer, pose, frame, pipeline, image, texMatrix);
-        draws += count;
-        if (key.group.name.endsWith("_luminous")) luminous += count;
-        if (!uv.equals(Face.uvDefaultOperator)) animated += count;
-        return count > 0;
+        return renderer.draw(mesh, pose, frame, type.pipeline(), image, texMatrix);
     }
 
     private static void host(Key key, PoseStack.Pose pose, VertexConsumer consumer, Vector4f uv, int tint, int light) {

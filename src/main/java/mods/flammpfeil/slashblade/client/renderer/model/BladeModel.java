@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 import mods.flammpfeil.slashblade.SlashBlade;
 import mods.flammpfeil.slashblade.client.renderer.SlashBladeTEISR;
+import mods.flammpfeil.slashblade.client.renderer.util.BladeGeometry;
 import mods.flammpfeil.slashblade.entity.BladeStandEntity;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -59,6 +60,7 @@ public record BladeModel(ModelRenderProperties properties, Matrix4fc transform) 
         ItemStack copy = stack.copy();
         state.appendModelIdentityElement(this);
         state.appendModelIdentityElement(copy.getComponents());
+        BladeGeometry.identify(copy, state);
         if (mount != null) state.appendModelIdentityElement(mount);
         if (stack.hasFoil()) state.setAnimated();
         var layer = state.newLayer();

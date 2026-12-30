@@ -1,6 +1,8 @@
 # SlashBlade Resharped AIC
 
-本开发分支面向 Minecraft 26.1.2、NeoForge 26.1.2.126 和 Java 25。客户端和专服都须另外安装 [Flywheel-AIC](https://github.com/dalizi2333/Flywheel-AIC/tree/26.1.2/gpu-item-vertices) 的 NeoForge 版，要求扩展 ID `flywheel_aic` 的版本为 `[1.0.7.3,1.1)`。一份后端 JAR 同时提供两个 ID。拔刀剑本身只有 `slashblade_aic`，保留 `slashblade:` 数据和资源名。请勿与原版 `slashblade` 同装。首次运行请使用独立测试目录。
+本开发分支面向 Minecraft 26.1.2、NeoForge 26.1.2.126 和 Java 25。客户端和专服都须另外安装 [Flywheel-AIC](https://github.com/dalizi2333/Flywheel-AIC/tree/26.1.2/gpu-item-vertices) 的 NeoForge 版，要求扩展 ID `flywheel_aic` 的版本为 `[1.0.7.5,1.1)`。一份后端 JAR 同时提供两个 ID。拔刀剑本身只有 `slashblade_aic`，保留 `slashblade:` 数据和资源名。请勿与原版 `slashblade` 同装。首次运行请使用独立测试目录。
+
+服主可用 `/aic_target mark <玩家>` 给主手的单把刀分配实例标识，再按 [Flywheel-AIC 会话外观说明](https://github.com/dalizi2333/Flywheel-AIC/blob/26.1.2/gpu-item-vertices/docs/protected-actors.md) 为观察者配置 `slashblade:display`。外观随该刀进入物品栏、手持、掉落和刀架。拾取不转移查看权限，其他同款刀保持原样。FWS 分组提供几何和材质，沿用刀身与刀鞘的动作、挂点、发光和附魔层。未提供的主体组回到公开模型。
 
 客户端可选装官方 Player Animation Library 1.3.1。内置 A1、A2、A3 在第三人称按手掌对齐持刀动作。未安装时保留玩家基础姿势和刀具 VMD 轨迹。开启着色包时通过宿主提交。旧版减色及特殊写入模式使用近似效果。未接入 1.21.1 的 JEI、EMI、Patchouli、暮色森林及旧渲染回调。上游的美术保留原授权。
 

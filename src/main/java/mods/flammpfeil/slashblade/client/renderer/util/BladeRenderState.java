@@ -83,7 +83,7 @@ public class BladeRenderState {
         try {
             RenderOverrideEvent event = RenderOverrideEvent.onRenderOverride(stack, model, target, texture,
                     matrixStackIn, bufferIn, packedLightIn, getRenderType, enableEffect);
-            if (event.isCanceled()) return;
+            if (event.isCanceled() || BladeGeometry.submitSkin(event, col.getRGB())) return;
             var group = event.getModel().findGroup(event.getTarget());
             if (group == null || group.faces.isEmpty()) return;
             var type = event.getGetRenderType().apply(event.getTexture());
