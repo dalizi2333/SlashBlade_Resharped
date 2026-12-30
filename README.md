@@ -4,7 +4,7 @@
 
 客户端可选装官方 Player Animation Library 1.3.1。内置 A1、A2、A3 在第三人称按手掌对齐持刀动作。未安装时保留玩家基础姿势和刀具 VMD 轨迹。开启着色包时通过宿主提交。旧版减色及特殊写入模式使用近似效果。未接入 1.21.1 的 JEI、EMI、Patchouli、暮色森林及旧渲染回调。上游的美术保留原授权。
 
-在 Windows 使用 `gradlew.bat test jar "-PflywheelJar=后端绝对路径" "-PpalJar=PAL绝对路径"`。PAL 只参与编译，省略路径时通过 CurseMaven 获取。后端路径默认指向相邻的 `Flywheel-gpu-item-vertices` 构建目录。[实机测试和复现](https://github.com/dalizi2333/Flywheel-AIC/blob/26.1.2/gpu-item-vertices/docs/actor-rendering.md) 使用独立场景，测试代码不随模组打包。
+在 Windows 使用 `gradlew.bat test jar "-PflywheelJar=后端绝对路径" "-PpalJar=PAL绝对路径"`。PAL 只参与编译，省略路径时通过 CurseMaven 获取。后端路径默认指向相邻的 `Flywheel-gpu-item-vertices` 构建目录。[实机测试和复现](https://github.com/dalizi2333/Flywheel-AIC/blob/26.1.2/gpu-item-vertices/docs/actor-rendering.md) 使用独立场景，测试代码不随模组打包。随主线 `actors/run.ps1` 使用 `-Mode host -ClientMods $iris,$sodium,$colorwheel -ShaderPack $pack` 可检查光影下的宿主提交。主画面和阴影阶段分开计数，测试时不强制切换路径。
 
 ## 上游说明
 

@@ -29,7 +29,7 @@ final class ClientScene {
 
     @SubscribeEvent
     public void actor(RenderLivingEvent.Post<?, ?, ?> event) {
-        if (phase != 2 || !(event.getRenderer().getModel() instanceof PlayerModel player)) return;
+        if (ActorViewer.shadowPass() || phase != 2 || !(event.getRenderer().getModel() instanceof PlayerModel player)) return;
         if (pal && !PlayerAnimationOverrider.active(Minecraft.getInstance().player)) return;
         int result = 0;
         for (var arm : java.util.List.of(player.rightArm, player.leftArm)) {
@@ -43,6 +43,7 @@ final class ClientScene {
     }
     private Matrix4f blade, sheath;
     private int grips, draws;
+    private int shadowBlades, shadowSheaths, shadowEvents, shadowExtra;
     private float rightError, leftError;
     private int phase, frames, stable, blades, sheaths, icons, luminous, previousIcons, extra;
     private boolean yasha, yamato, captured;
@@ -52,6 +53,7 @@ final class ClientScene {
     @SubscribeEvent
     public void begin(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) {
         // The connection screen can draw multiple frames before the first eligible capture.
+        shadowBlades = shadowSheaths = 0;
         blades = sheaths = icons = luminous = 0;
         PalmLayer.seen = false;
         yasha = yamato = false;
@@ -62,6 +64,12 @@ final class ClientScene {
     public void draw(RenderOverrideEvent event) {
         String part = event.getTarget();
         if (event.getModel().findGroup(part) == null) return;
+        if (ActorViewer.shadowPass()) {
+            shadowEvents++;
+            if (phase < 4 && part.equals("blade") && ++shadowBlades > 1) shadowExtra++;
+            if (phase < 4 && part.equals("sheath") && ++shadowSheaths > 1) shadowExtra++;
+            return;
+        }
         boolean first = event.getTexture().getPath().endsWith("/yasha.png");
         boolean second = event.getTexture().getPath().endsWith("/yamato.png");
         if (part.startsWith("item_")) icons++;
@@ -83,7 +91,8 @@ final class ClientScene {
             return advance(mc);
         } finally {
             previousIcons += icons;
-            blades = sheaths = icons = luminous = 0;
+            shadowBlades = shadowSheaths = 0;
+        blades = sheaths = icons = luminous = 0;
             yasha = yamato = false;
             blade = sheath = null;
         }
@@ -193,6 +202,8 @@ final class ClientScene {
                 signal("blade.remove");
             }
             default -> {
+                LOG.info("BLADE_SHADOW events={} repeated={}", shadowEvents, shadowExtra);
+                check(shadowExtra == 0, "Repeated blade shadow");
                 check(previousIcons != 0, "No hotbar blade");
                 LOG.info("BLADE_CLIENT_PASS mode={} motion={} icons={} duplicates={}", MODE, motion.size(), previousIcons, extra);
                 return true;
